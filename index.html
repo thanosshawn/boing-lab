@@ -31,9 +31,10 @@ canvas{position:absolute;top:0;left:0;width:100%;height:100%}
 #hint{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:rgba(255,255,255,0.3);font-size:13px;pointer-events:none;transition:opacity 0.5s;z-index:5}
 #hint .sub{font-size:9px;margin-top:3px;opacity:0.5}
 #loading{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:rgba(255,255,255,0.5);font-size:12px;z-index:30}
-#place-hint{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:rgba(100,140,255,0.15);border:1px solid rgba(100,140,255,0.3);padding:6px 12px;border-radius:8px;font-size:11px;color:rgba(255,255,255,0.8);pointer-events:none;opacity:0;transition:opacity 0.3s;z-index:20;text-align:center}
+#place-hint{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:rgba(100,140,255,0.25);border:2px solid rgba(100,140,255,0.6);padding:10px 16px;border-radius:12px;font-size:13px;color:#fff;pointer-events:none;opacity:0;transition:opacity 0.3s;z-index:20;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,0.3)}
 #place-hint.visible{opacity:1}
-#place-hint .sub{font-size:9px;opacity:0.5;margin-top:2px}
+#place-hint .sub{font-size:10px;opacity:0.7;margin-top:4px}
+#place-hint .cancel{font-size:10px;color:#ff6666;margin-top:6px;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -41,7 +42,7 @@ canvas{position:absolute;top:0;left:0;width:100%;height:100%}
 <canvas id="eye-overlay"></canvas>
 <div id="loading">Loading…</div>
 <div id="hint">Tap to jiggle<div class="sub">Long-press: zones · 👁️ button: eyes</div></div>
-<div id="place-hint"><div id="place-msg">Tap</div><div class="sub">2 taps to set</div></div>
+<div id="place-hint"><div id="place-msg">Tap</div><div class="sub">2 taps to set</div><div class="cancel">Tap button again to cancel</div></div>
 <div id="ui">
   <div id="stats">
     <div id="stats-grid">
@@ -549,6 +550,8 @@ canvas.addEventListener('pointerup', e => {
 document.getElementById('btn-place').addEventListener('click', () => {
   placing = !placing;
   placingEyes = false;
+  document.getElementById('btn-place').classList.toggle('active', placing);
+  document.getElementById('btn-eyes').classList.remove('active');
   if (placing) {
     placeStep = 0;
     placeMsg.textContent = 'Tap left zone';
@@ -561,6 +564,8 @@ document.getElementById('btn-place').addEventListener('click', () => {
 document.getElementById('btn-eyes').addEventListener('click', () => {
   placingEyes = !placingEyes;
   placing = false;
+  document.getElementById('btn-eyes').classList.toggle('active', placingEyes);
+  document.getElementById('btn-place').classList.remove('active');
   if (placingEyes) {
     eyeStep = 0;
     placeMsg.textContent = 'Tap left eye';
