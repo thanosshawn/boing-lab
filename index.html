@@ -243,11 +243,10 @@ document.getElementById('file-input').addEventListener('change', e => {
 });
 document.getElementById('btn-file').addEventListener('click', () => document.getElementById('file-input').click());
 
-// Physics: simple spring-mass with stable parameters
-// Spring at rest position, with velocity, damping, and stiffness
-const K_STIFF = 15;  // Spring constant (N/m equivalent)
-const K_DAMP = 8;    // Damping coefficient
-const K_GRAVITY = 0.0001; // Tiny gravity
+// Physics: spring-mass with visible displacement
+const K_STIFF = 30;
+const K_DAMP = 2;
+const K_GRAVITY = 0.0001;
 
 class SoftSpring {
   constructor(x, y, radius) {
@@ -292,7 +291,7 @@ function simulateSpring(sp, ax, ay, dt) {
 }
 
 // Warp: displace mesh vertices based on spring positions
-const WARP_SCALE = 0.5; // Max displacement multiplier
+const WARP_SCALE = 1.0; // Visible but natural
 
 function warpMesh() {
   for (let j = 0; j < GH; j++) {
@@ -309,8 +308,8 @@ function warpMesh() {
         const ddy = v - sp.restY;
         const dist = Math.sqrt(ddx * ddx + ddy * ddy);
         
-        // Influence radius: 3x spring radius
-        const influenceRadius = sp.radius * 3.0;
+        // Influence radius: 4x spring radius for wider effect
+        const influenceRadius = sp.radius * 4.0;
         if (dist < influenceRadius && dist > 0.0001) {
           // Smooth falloff: 1 at center, 0 at edge
           const t = dist / influenceRadius;
@@ -337,27 +336,30 @@ function applyImpulse(side, magnitude, type) {
   const sp = side === 'left' ? L : R;
   const scale = magnitude * 0.01;
   
+  // Much stronger impulses for visible effect
   switch(type) {
     case 'bounce':
-      sp.velY -= 0.3 * scale;
-      sp.velX += (Math.random() - 0.5) * 0.05 * scale;
+      sp.velY -= 2.0 * scale;  // Was 0.3
+      sp.velX += (Math.random() - 0.5) * 0.5 * scale;
       break;
     case 'wave':
-      sp.velX += 0.2 * scale;
-      sp.velY -= 0.1 * scale;
+      sp.velX += 1.5 * scale;
+      sp.velY -= 0.5 * scale;
       break;
     case 'vibrate':
-      sp.velX += (Math.random() - 0.5) * 0.4 * scale;
-      sp.velY += (Math.random() - 0.5) * 0.4 * scale;
+      sp.velX += (Math.random() - 0.5) * 3.0 * scale;
+      sp.velY += (Math.random() - 0.5) * 3.0 * scale;
       break;
     case 'ripple':
-      sp.velY -= 0.2 * scale;
+      sp.velY -= 1.5 * scale;
       break;
     case 'shake':
-      sp.velX += (Math.random() - 0.5) * 0.5 * scale;
-      sp.velY += (Math.random() - 0.5) * 0.3 * scale;
+      sp.velX += (Math.random() - 0.5) * 4.0 * scale;
+      sp.velY += (Math.random() - 0.5) * 2.0 * scale;
       break;
   }
+  
+  console.log('Impulse applied:', side, type, 'velX:', sp.velX.toFixed(3), 'velY:', sp.velY.toFixed(3));
 }
 
 // State
