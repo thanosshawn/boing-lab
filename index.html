@@ -2,89 +2,83 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Boing Lab</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{width:100%;height:100%;overflow:hidden;background:#06060c;color:#e0e0e0;font-family:'SF Mono',Monaco,'Cascadia Code',Consolas,monospace;touch-action:none;user-select:none;-webkit-user-select:none}
-canvas{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
-#stats{position:fixed;bottom:8px;left:8px;background:rgba(6,6,14,0.85);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:8px 12px;font-size:10.5px;line-height:1.6;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);min-width:150px;z-index:10;user-select:none;pointer-events:none}
-#stats .row{display:flex;justify-content:space-between;gap:10px}
-#stats .label{color:#556}
-#stats .val{color:#dde;font-weight:600;text-align:right;min-width:48px}
-#stats .val.heart{color:#ff4466}
-#stats .val.breath{color:#66aaff}
-#stats .val.boink{color:#ffaa33}
-#stats .val.jiggle{color:#bb77ff}
-#stats .val.stretch{color:#44ddaa}
-#stats .mood{font-size:11px;text-align:center;margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,0.05)}
-#controls{position:fixed;bottom:8px;right:8px;display:flex;gap:5px;align-items:center;z-index:10;flex-wrap:wrap;justify-content:flex-end}
-.btn{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);color:#889;padding:5px 10px;border-radius:7px;font-size:11px;cursor:pointer;font-family:inherit;transition:all 0.15s}
-.btn:hover,.btn:active{background:rgba(255,255,255,0.12);color:#fff}
-.btn.active{background:rgba(100,140,255,0.15);border-color:rgba(100,140,255,0.3);color:#99ccff}
-#file-label{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);color:#889;padding:5px 10px;border-radius:7px;font-size:11px;cursor:pointer;font-family:inherit;transition:all 0.15s}
-#file-label:hover{background:rgba(255,255,255,0.12);color:#fff}
-#file-input{display:none}
-#rec-indicator{position:fixed;top:10px;left:10px;background:rgba(255,0,0,0.1);border:1px solid rgba(255,0,0,0.2);border-radius:8px;padding:5px 10px;font-size:11px;color:#ff5555;display:none;z-index:10;animation:pulse 1s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
-#tap-hint{position:fixed;top:30%;left:50%;transform:translateX(-50%);color:rgba(255,255,255,0.25);font-size:14px;z-index:10;pointer-events:none;transition:opacity 1s;text-align:center;background:rgba(0,0,0,0.3);padding:15px 20px;border-radius:12px}
-#tap-hint .sub{font-size:11px;color:rgba(255,255,255,0.15);margin-top:4px}
-#jiggle-targets{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:8;transition:opacity 0.5s}
-.target{position:absolute;width:70px;height:70px;border:2.5px solid rgba(100,180,255,0.5);border-radius:50%;transform:translate(-50%,-50%);animation:pulse-target 1.5s infinite;box-shadow:0 0 20px rgba(100,180,255,0.2)}
-.target::before{content:'👆';position:absolute;top:-28px;left:50%;transform:translateX(-50%);font-size:20px;animation:bounce-arrow 0.8s infinite}
-.target::after{content:'TAP';position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-size:9px;color:rgba(100,180,255,0.6);font-family:inherit;letter-spacing:1px}
-@keyframes pulse-target{0%,100%{border-color:rgba(100,180,255,0.4);transform:translate(-50%,-50%) scale(1);box-shadow:0 0 15px rgba(100,180,255,0.15)}50%{border-color:rgba(100,180,255,0.8);transform:translate(-50%,-50%) scale(1.15);box-shadow:0 0 25px rgba(100,180,255,0.3)}}
-@keyframes bounce-arrow{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-6px)}}
-#loading{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:#445;font-size:13px;z-index:20}
-#flash{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(255,220,180,0.15);opacity:0;pointer-events:none;z-index:5;transition:opacity 0.08s}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at center,#0d0d1a 0%,#06060c 100%);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#fff}
+canvas{display:block;width:100%;height:100%;cursor:crosshair}
+#ui{position:fixed;bottom:0;left:0;right:0;padding:12px;display:flex;flex-direction:column;gap:8px;pointer-events:none;z-index:10}
+#stats{background:rgba(10,10,20,0.7);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:12px 16px;font-size:11px;pointer-events:auto;transition:all 0.3s ease;max-height:200px;overflow:hidden}
+#stats.collapsed{max-height:32px;padding:8px 16px;cursor:pointer}
+#stats-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#stats-header h3{font-size:12px;font-weight:600;color:rgba(255,255,255,0.6);letter-spacing:0.5px}
+#stats-toggle{color:rgba(255,255,255,0.4);font-size:14px;transition:transform 0.3s}
+#stats.collapsed #stats-toggle{transform:rotate(180deg)}
+#stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 16px}
+.stat{display:flex;flex-direction:column;gap:2px}
+.stat-label{font-size:9px;text-transform:uppercase;letter-spacing:0.5px;color:rgba(255,255,255,0.4)}
+.stat-value{font-size:13px;font-weight:600;color:rgba(255,255,255,0.9);font-variant-numeric:tabular-nums}
+.stat-value.heart{color:#ff4466}
+.stat-value.boink{color:#ffaa33}
+.stat-value.jiggle{color:#bb77ff}
+.stat-value.stretch{color:#44ddaa}
+#controls{display:flex;gap:8px;justify-content:center;pointer-events:auto}
+.btn{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.7);padding:8px 16px;border-radius:12px;font-size:12px;font-weight:500;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:6px}
+.btn:hover,.btn:active{background:rgba(255,255,255,0.15);color:#fff;transform:translateY(-1px)}
+.btn.active{background:rgba(100,140,255,0.2);border-color:rgba(100,140,255,0.4);color:#99ccff}
+.btn svg{width:14px;height:14px;fill:currentColor}
+#hint{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:rgba(255,255,255,0.3);font-size:16px;pointer-events:none;transition:opacity 0.5s;text-shadow:0 2px 8px rgba(0,0,0,0.5)}
+#hint .sub{font-size:12px;margin-top:4px;opacity:0.6}
+#loading{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:rgba(255,255,255,0.5);font-size:14px}
 </style>
 </head>
 <body>
 
-<div id="loading">Loading…</div>
-<div id="flash"></div>
+<div id="loading">Loading image…</div>
+<div id="hint">Tap anywhere to boing<div class="sub">jiggle the chest</div></div>
+
 <canvas id="c"></canvas>
 
-<div id="stats">
-  <div class="row"><span class="label">BOINKS</span><span class="val boink" id="s-boinks">0</span></div>
-  <div class="row"><span class="label">JIGGLES</span><span class="val jiggle" id="s-jiggles">0</span></div>
-  <div class="row"><span class="label">❤</span><span class="val heart" id="s-heart">68</span></div>
-  <div class="row"><span class="label">Hz</span><span class="val" id="s-hz">0.0</span></div>
-  <div class="row"><span class="label">Stretch</span><span class="val stretch" id="s-stretch">0%</span></div>
-  <div class="row"><span class="label">L/R</span><span class="val" id="s-lr">0/0</span></div>
-  <div class="mood" id="s-mood">😴</div>
+<div id="ui">
+  <div id="stats">
+    <div id="stats-header">
+      <h3>BOING LAB</h3>
+      <span id="stats-toggle">▼</span>
+    </div>
+    <div id="stats-grid">
+      <div class="stat"><span class="stat-label">Boinks</span><span class="stat-value boink" id="s-boinks">0</span></div>
+      <div class="stat"><span class="stat-label">Jiggles</span><span class="stat-value jiggle" id="s-jiggles">0</span></div>
+      <div class="stat"><span class="stat-label">Heart</span><span class="stat-value heart" id="s-heart">68 bpm</span></div>
+      <div class="stat"><span class="stat-label">Bounce</span><span class="stat-value" id="s-hz">0.0 Hz</span></div>
+      <div class="stat"><span class="stat-label">Stretch</span><span class="stat-value stretch" id="s-stretch">0%</span></div>
+      <div class="stat"><span class="stat-label">L / R</span><span class="stat-value" id="s-lr">0 / 0</span></div>
+    </div>
+  </div>
+  
+  <div id="controls">
+    <button class="btn active" data-theme="0">🟠 Orange</button>
+    <button class="btn" data-theme="1">🩵 Teal</button>
+    <button class="btn" data-theme="2">🍷 Burgundy</button>
+    <button class="btn" id="btn-file">📷 Photo</button>
+  </div>
 </div>
 
-<div id="rec-indicator">● <span id="rec-frame">0</span></div>
-<div id="tap-hint">
-  <div style="font-size:16px;margin-bottom:8px">👇 TAP TO JIGGLE 👇</div>
-  <div style="font-size:11px;opacity:0.6">tap anywhere on the chest</div>
-</div>
-<div id="jiggle-targets">
-  <div class="target" id="target-l"></div>
-  <div class="target" id="target-r"></div>
-</div>
-
-<div id="controls">
-  <button class="btn active" data-theme="0">🟠</button>
-  <button class="btn" data-theme="1">🩵</button>
-  <button class="btn" data-theme="2">🍷</button>
-  <label id="file-label">📷<input type="file" id="file-input" accept="image/*"></label>
-</div>
+<input type="file" id="file-input" accept="image/*" style="display:none">
 
 <script>
 'use strict';
 
-// ═══════════════════════════════════════
-//  BOING LAB v2 — Dramatic Soft Body
-// ═══════════════════════════════════════
+// ═══════════════════════════════════════════
+//  Boing Lab v3 — Enhanced Edition
+// ═══════════════════════════════════════════
 
-const GW = 120, GH = 200;
-const SUBSTEP = 0.0015;
-const K_BASE = 95;
-const DAMP = 2.8;
-const COUPLE_K = 22;
-const GRAVITY = 0.0012;
+const GW = 100, GH = 180; // Optimized grid size
+const SUBSTEP = 0.001;
+const K_BASE = 120;
+const DAMP = 3.0;
+const COUPLE_K = 25;
+const GRAVITY = 0.001;
 
 let excitement = 0;
 let boinksL = 0, boinksR = 0;
@@ -94,23 +88,16 @@ let peakStretch = 0;
 let bounceTimes = [];
 let currentTheme = 0;
 let lastGestureTime = 0;
-let nextGestureDelay = 2500 + Math.random() * 3000;
+let nextGestureDelay = 2000 + Math.random() * 3000;
 let imageLoaded = false;
 let imgAspect = 1;
-let statsFrame = 0;
-let shakeAmount = 0;
-let flashOpacity = 0;
+let statsCollapsed = false;
 
-const isRec = new URLSearchParams(location.search).has('rec');
-let recFrame = 0;
-let virtualTime = 0;
-let recRNG = null;
-
-class SeededRNG {
-  constructor(seed) { this.s = (seed | 0) || 1; }
-  next() { this.s = Math.imul(this.s, 1664525) + 1013904223 | 0; return (this.s >>> 0) / 4294967296; }
-}
-function rng() { return isRec && recRNG ? recRNG.next() : Math.random(); }
+// Stats toggle
+document.getElementById('stats-header').addEventListener('click', () => {
+  statsCollapsed = !statsCollapsed;
+  document.getElementById('stats').classList.toggle('collapsed', statsCollapsed);
+});
 
 class ChestSpring {
   constructor(uvX, uvY, radiusUV) {
@@ -122,6 +109,7 @@ class ChestSpring {
     this.damping = DAMP;
     this.mass = 1;
     this.prevVelY = 0;
+    this.trail = []; // Position trail for visual effects
   }
   get dX() { return this.posX - this.restX; }
   get dY() { return this.posY - this.restY; }
@@ -136,11 +124,12 @@ function initSprings() {
 }
 initSprings();
 
-// ──── WebGL ────
+// ──── WebGL Setup ────
 const canvas = document.getElementById('c');
-const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
-if (!gl) { document.body.innerHTML = '<p style="color:#fff;padding:40px">WebGL required</p>'; throw 0; }
+const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+if (!gl) { alert('WebGL required'); throw 0; }
 
+// Shaders with enhanced visuals
 const VSRC = `
 attribute vec2 a_pos;
 attribute vec2 a_uv;
@@ -152,7 +141,7 @@ void main(){
 }`;
 
 const FSRC = `
-precision mediump float;
+precision highp float;
 varying vec2 v_uv;
 uniform sampler2D u_tex;
 uniform int u_theme;
@@ -161,33 +150,49 @@ uniform float u_vMagL, u_vMagR;
 uniform float u_excite;
 uniform float u_time;
 
-float ring(vec2 uv, vec2 c, float r){
-  float d = length(uv - c);
-  return smoothstep(r + 0.02, r - 0.01, d) * (1.0 - smoothstep(r - 0.01, r - 0.03, d));
+// Improved glow with better falloff
+float glow(vec2 uv, vec2 center, float intensity){
+  float d = length(uv - center);
+  float core = exp(-d * 15.0) * intensity * 0.6;
+  float halo = exp(-d * 8.0) * intensity * 0.3;
+  return core + halo;
 }
 
 void main(){
   vec4 c = texture2D(u_tex, v_uv);
   
-  // Jiggle glow
-  float gL = smoothstep(0.12, 0.0, length(v_uv - u_spL)) * u_vMagL * 500.0;
-  float gR = smoothstep(0.12, 0.0, length(v_uv - u_spR)) * u_vMagR * 500.0;
-  float glow = max(gL, gR);
-  c.rgb += vec3(1.0, 0.82, 0.5) * glow * 0.4;
-  c.rgb += vec3(0.3, 0.5, 1.0) * glow * 0.08;
+  // Enhanced jiggle glow with warm/cool color mixing
+  float gL = glow(v_uv, u_spL, u_vMagL * 800.0);
+  float gR = glow(v_uv, u_spR, u_vMagR * 800.0);
+  float glowVal = max(gL, gR);
   
-  // Subtle outline
-  float oL = ring(v_uv, u_spL, 0.10) * 0.15 * (0.4 + 0.6 * u_excite);
-  float oR = ring(v_uv, u_spR, 0.10) * 0.15 * (0.4 + 0.6 * u_excite);
-  c.rgb += vec3(0.6, 0.85, 1.0) * (oL + oR);
+  // Warm core glow
+  vec3 warmCore = vec3(1.0, 0.85, 0.6);
+  c.rgb += warmCore * glowVal * 0.5;
   
-  // Theme recolor
+  // Cool rim glow for depth
+  vec3 coolRim = vec3(0.4, 0.6, 1.0);
+  c.rgb += coolRim * glowVal * 0.15;
+  
+  // Subtle pulse ring on high excitement
+  if(u_excite > 0.5){
+    float ring = abs(length(v_uv - u_spL) - 0.12) * abs(length(v_uv - u_spR) - 0.12);
+    float pulse = sin(u_time * 3.0) * 0.5 + 0.5;
+    c.rgb += vec3(1.0, 0.9, 0.7) * smoothstep(0.02, 0.0, ring) * pulse * 0.1 * u_excite;
+  }
+  
+  // Theme recoloring with better detection
   if(u_theme > 0){
     float isOutfit = step(0.55, c.r) * step(c.g, 0.48) * step(c.b, 0.32) * step(c.r - c.b, 0.20) * step(c.r - c.g, 0.05);
     float isOutfit2 = step(0.58, c.r) * step(c.g, 0.40) * step(0.12, c.g) * step(c.b, 0.28) * step(c.r - c.b, 0.28);
     float iso = max(isOutfit, isOutfit2);
-    if(u_theme == 1) c.rgb = mix(c.rgb, vec3(0.10, 0.50, 0.56), iso * 0.88);
-    else if(u_theme == 2) c.rgb = mix(c.rgb, vec3(0.40, 0.07, 0.14), iso * 0.88);
+    if(u_theme == 1){
+      vec3 teal = vec3(0.10, 0.52, 0.58);
+      c.rgb = mix(c.rgb, teal, iso * 0.90);
+    } else if(u_theme == 2){
+      vec3 burg = vec3(0.42, 0.08, 0.16);
+      c.rgb = mix(c.rgb, burg, iso * 0.90);
+    }
   }
   
   gl_FragColor = c;
@@ -214,6 +219,7 @@ const uSpR = gl.getUniformLocation(prog, 'u_spR');
 const uVMagL = gl.getUniformLocation(prog, 'u_vMagL');
 const uVMagR = gl.getUniformLocation(prog, 'u_vMagR');
 const uExc = gl.getUniformLocation(prog, 'u_excite');
+const uTime = gl.getUniformLocation(prog, 'u_time');
 gl.enableVertexAttribArray(aPos);
 gl.enableVertexAttribArray(aUV);
 
@@ -264,12 +270,7 @@ function onImageLoad(img) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
   imageLoaded = true;
   document.getElementById('loading').style.display = 'none';
-  updateTargetPositions();
-  // Hide hints after first tap or after 6 seconds
-  setTimeout(() => {
-    document.getElementById('tap-hint').style.opacity = '0';
-    document.getElementById('jiggle-targets').style.opacity = '0';
-  }, 6000);
+  setTimeout(() => { document.getElementById('hint').style.opacity = '0'; }, 5000);
 }
 function loadImage(src) {
   const img = new Image();
@@ -287,51 +288,20 @@ document.getElementById('file-input').addEventListener('change', e => {
   const f = e.target.files[0];
   if (f) { const r = new FileReader(); r.onload = ev => loadImage(ev.target.result); r.readAsDataURL(f); }
 });
-document.addEventListener('dragover', e => e.preventDefault());
-document.addEventListener('drop', e => {
-  e.preventDefault();
-  const f = e.dataTransfer.files[0];
-  if (f && f.type.startsWith('image/')) { const r = new FileReader(); r.onload = ev => loadImage(ev.target.result); r.readAsDataURL(f); }
-});
+document.getElementById('btn-file').addEventListener('click', () => document.getElementById('file-input').click());
 
-// Canvas covers full viewport, image letterboxed inside
 function resizeCanvas() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = window.innerWidth * dpr;
+  canvas.height = window.innerHeight * dpr;
+  canvas.style.width = window.innerWidth + 'px';
+  canvas.style.height = window.innerHeight + 'px';
   gl.viewport(0, 0, canvas.width, canvas.height);
-  updateTargetPositions();
 }
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
-function updateTargetPositions() {
-  if (!imageLoaded) return;
-  const rect = imgRect();
-  const targetL = document.getElementById('target-l');
-  const targetR = document.getElementById('target-r');
-  // Position targets at chest spring locations in screen coordinates
-  const lx = rect.x + L.restX * rect.w;
-  const ly = rect.y + L.restY * rect.h;
-  const rx = rect.x + R.restX * rect.w;
-  const ry = rect.y + R.restY * rect.h;
-  targetL.style.left = lx + 'px';
-  targetL.style.top = ly + 'px';
-  targetR.style.left = rx + 'px';
-  targetR.style.top = ry + 'px';
-}
-
-// Compute image fit in canvas (letterbox)
-function imgRect() {
-  const cw = canvas.width, ch = canvas.height;
-  let w = ch * imgAspect, h = ch;
-  if (w > cw) { w = cw; h = cw / imgAspect; }
-  const x = (cw - w) / 2, y = (ch - h) / 2;
-  return { x, y, w, h };
-}
-
-// ═══════════════════════════════════════
-//  Audio
-// ═══════════════════════════════════════
+// ──── Audio (Web Audio API) ────
 let audioCtx = null;
 function ensureAudio() {
   if (!audioCtx) {
@@ -345,13 +315,22 @@ function playBoing(freq, vol) {
   const t = audioCtx.currentTime;
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
+  const filter = audioCtx.createBiquadFilter();
+  
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(freq * 1.5, t);
-  osc.frequency.exponentialRampToValueAtTime(freq, t + 0.15);
-  osc.frequency.exponentialRampToValueAtTime(freq * 0.5, t + 0.4);
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(freq * 2, t);
+  filter.frequency.exponentialRampToValueAtTime(freq * 0.3, t + 0.3);
+  
+  osc.frequency.setValueAtTime(freq * 1.8, t);
+  osc.frequency.exponentialRampToValueAtTime(freq * 0.4, t + 0.3);
+  
   gain.gain.setValueAtTime(vol, t);
   gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
-  osc.connect(gain).connect(audioCtx.destination);
+  
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(audioCtx.destination);
   osc.start(t); osc.stop(t + 0.4);
 }
 
@@ -361,16 +340,14 @@ function playJiggle(vol) {
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   osc.type = 'triangle';
-  osc.frequency.setValueAtTime(180 + rng() * 80, t);
-  gain.gain.setValueAtTime(vol * 0.3, t);
-  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+  osc.frequency.setValueAtTime(200 + Math.random() * 100, t);
+  gain.gain.setValueAtTime(vol * 0.4, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
   osc.connect(gain).connect(audioCtx.destination);
-  osc.start(t); osc.stop(t + 0.12);
+  osc.start(t); osc.stop(t + 0.1);
 }
 
-// ═══════════════════════════════════════
-//  Physics
-// ═══════════════════════════════════════
+// ──── Physics ────
 function stepPhysics(dt, axL, ayL, axR, ayR) {
   for (const sp of [L, R]) {
     const fx = sp.stiffness * (sp.restX - sp.posX) - sp.damping * sp.velX;
@@ -390,11 +367,9 @@ function stepPhysics(dt, axL, ayL, axR, ayR) {
   R.velX -= fx_c * dt; R.velY -= fy_c * dt;
 }
 
-// ═══════════════════════════════════════
-//  Mesh Warp — Dramatic
-// ═══════════════════════════════════════
+// ──── Mesh Warp ────
 function warpMesh() {
-  const WARP = 6.0;
+  const WARP = 8.0; // Increased for more dramatic effect
   for (let j = 0; j < GH; j++) {
     for (let i = 0; i < GW; i++) {
       const k = j * GW + i;
@@ -403,15 +378,15 @@ function warpMesh() {
       for (const sp of [L, R]) {
         const ddx = u - sp.restX, ddy = v - sp.restY;
         const dist = Math.hypot(ddx, ddy);
-        if (dist < sp.radius * 1.4) {
-          const t = Math.min(1, dist / (sp.radius * 1.4));
+        if (dist < sp.radius * 1.5) {
+          const t = Math.min(1, dist / (sp.radius * 1.5));
           const f = 0.5 + 0.5 * Math.cos(Math.PI * t);
-          const vertT = (v - (sp.restY - sp.radius)) / (sp.radius * 2.2);
+          const vertT = (v - (sp.restY - sp.radius)) / (sp.radius * 2.5);
           const vb = 0.1 + 0.9 * Math.max(0, Math.min(1, vertT));
           dx += sp.dX * WARP * f * vb;
           dy += sp.dY * WARP * f * vb;
-          // Squash & stretch
-          const s = Math.abs(sp.dY) * WARP * f * vb * 0.3;
+          // Enhanced squash & stretch
+          const s = Math.abs(sp.dY) * WARP * f * vb * 0.35;
           if (sp.dY < 0) dx -= Math.sign(ddx || 0.001) * s * Math.abs(ddx) / sp.radius;
           else dx += Math.sign(ddx || 0.001) * s * 0.4 * Math.abs(ddx) / sp.radius;
         }
@@ -424,9 +399,7 @@ function warpMesh() {
   gl.bufferData(gl.ARRAY_BUFFER, positions, gl.DYNAMIC_DRAW);
 }
 
-// ═══════════════════════════════════════
-//  Idle
-// ═══════════════════════════════════════
+// ──── Idle Animations ────
 let breathPhase = 0, swayPhase = 0;
 function heartRate() { return 68 + 64 * excitement / 100; }
 function breathRate() { return 10 + 14 * excitement / 100; }
@@ -435,47 +408,43 @@ function idleAccel(time, dt) {
   const br = breathRate();
   const omegaB = 2 * Math.PI * br / 60;
   breathPhase += omegaB * dt;
-  const ba = 0.04 + 0.08 * excitement / 100;
+  const ba = 0.05 + 0.1 * excitement / 100;
   const ay = -ba * omegaB * omegaB * Math.sin(breathPhase);
-  swayPhase += 2 * Math.PI * 0.1 * dt;
-  const ax = -0.015 * Math.pow(2 * Math.PI * 0.1, 2) * Math.sin(swayPhase);
+  swayPhase += 2 * Math.PI * 0.08 * dt;
+  const ax = -0.02 * Math.pow(2 * Math.PI * 0.08, 2) * Math.sin(swayPhase);
   return { lx: ax, ly: ay, rx: ax, ry: ay };
 }
 
 function doGesture(side) {
-  const imp = 1.2 + 0.6 * excitement / 100;
-  const jx = (rng() - 0.5) * 0.25;
+  const imp = 1.5 + 0.8 * excitement / 100;
+  const jx = (Math.random() - 0.5) * 0.3;
   if (side === 'left' || side === 'both') { L.velY -= imp; L.velX += jx * imp; }
   if (side === 'right' || side === 'both') { R.velY -= imp; R.velX -= jx * imp; }
 }
 
 function maybeGesture(timeMs) {
   if (timeMs - lastGestureTime > nextGestureDelay) {
-    doGesture(rng() < 0.5 ? 'left' : 'right');
+    doGesture(Math.random() < 0.5 ? 'left' : 'right');
     lastGestureTime = timeMs;
-    nextGestureDelay = 2000 + rng() * 3500;
+    nextGestureDelay = 1500 + Math.random() * 3000;
   }
 }
 
-// ═══════════════════════════════════════
-//  Stats
-// ═══════════════════════════════════════
+// ──── Stats ────
 function updateBoinks(timeMs) {
   for (const sp of [L, R]) {
     const sY = Math.sign(sp.velY), pY = Math.sign(sp.prevVelY);
     if (sY && pY && sY !== pY) {
       const m = sp.dMag;
-      if (m > 0.004) {
+      if (m > 0.003) {
         if (sp === L) boinksL++; else boinksR++;
         bounceTimes.push(timeMs);
         currentCombo++;
         if (currentCombo > bestCombo) bestCombo = currentCombo;
-        const freq = 200 + sp.speed * 800;
-        playBoing(Math.min(freq, 600), Math.min(0.15, m * 3));
-        shakeAmount = Math.min(8, m * 100);
-      } else if (m > 0.0015) {
+        playBoing(Math.min(200 + sp.speed * 1000, 800), Math.min(0.2, m * 4));
+      } else if (m > 0.001) {
         if (sp === L) jigglesL++; else jigglesR++;
-        playJiggle(m * 5);
+        playJiggle(m * 6);
       } else { currentCombo = Math.max(0, currentCombo - 1); }
     }
     sp.prevVelY = sp.velY;
@@ -483,7 +452,7 @@ function updateBoinks(timeMs) {
 }
 
 function updateStats(timeMs) {
-  excitement = Math.max(0, excitement - 1.5 * SUBSTEP * 1000);
+  excitement = Math.max(0, excitement - 2.0 * SUBSTEP * 1000);
   const hr = heartRate(), br = breathRate();
   const cutoff = timeMs - 2000;
   bounceTimes = bounceTimes.filter(t => t > cutoff);
@@ -494,54 +463,46 @@ function updateStats(timeMs) {
   }
   const maxD = Math.max(L.dMag, R.dMag);
   if (maxD > peakStretch) peakStretch = maxD;
-  peakStretch *= 0.997;
-  const moods = [[10,'😴'],[30,'🙂'],[55,'😊'],[75,'😄'],[90,'🤩'],[999,'🚀']];
-  let mood = moods[0]; for (const m of moods) { if (excitement >= m[0]) mood = m; }
-  if (++statsFrame % 2 === 0) {
+  peakStretch *= 0.995;
+  
+  if (!statsCollapsed) {
     document.getElementById('s-boinks').textContent = boinksL + boinksR;
     document.getElementById('s-jiggles').textContent = jigglesL + jigglesR;
-    document.getElementById('s-heart').textContent = Math.round(hr);
-    document.getElementById('s-hz').textContent = bHz.toFixed(1);
+    document.getElementById('s-heart').textContent = Math.round(hr) + ' bpm';
+    document.getElementById('s-hz').textContent = bHz.toFixed(1) + ' Hz';
     document.getElementById('s-stretch').textContent = (peakStretch * 100).toFixed(1) + '%';
-    document.getElementById('s-lr').textContent = boinksL + '/' + boinksR;
-    document.getElementById('s-mood').textContent = mood[1];
-    if (isRec) document.getElementById('rec-frame').textContent = recFrame;
+    document.getElementById('s-lr').textContent = boinksL + ' / ' + boinksR;
   }
 }
 
-// ═══════════════════════════════════════
-//  Tap
-// ═══════════════════════════════════════
-let firstTap = true;
+// ──── Tap Handler ────
+let lastTap = 0;
 function handleTap(cx, cy) {
   ensureAudio();
-  // Hide targets on first tap
-  if (firstTap) {
-    firstTap = false;
-    const th = document.getElementById('tap-hint');
-    const jt = document.getElementById('jiggle-targets');
-    if (th) th.style.opacity = '0';
-    if (jt) jt.style.opacity = '0';
-  }
-  const rect = canvas.getBoundingClientRect();
-  const nx = (cx - rect.left) / rect.width;
-  const ny = (cy - rect.top) / rect.height;
-  excitement = Math.min(100, excitement + 25);
+  const now = Date.now();
+  if (now - lastTap < 3000) document.getElementById('hint').style.opacity = '0';
+  lastTap = now;
+  
+  excitement = Math.min(100, excitement + 30);
+  const nx = cx / canvas.width;
+  const ny = cy / canvas.height;
+  
   const dL = Math.hypot(nx - L.restX, ny - L.restY);
   const dR = Math.hypot(nx - R.restX, ny - R.restY);
-  const imp = 1.4 + 0.6 * excitement / 100;
-  if (dL < dR) { L.velY -= imp * 1.8; L.velX += (nx - L.restX) * imp * 0.6; R.velY -= imp * 0.4; }
-  else { R.velY -= imp * 1.8; R.velX += (nx - R.restX) * imp * 0.6; L.velY -= imp * 0.4; }
+  const imp = 1.8 + 0.8 * excitement / 100;
+  
+  if (dL < dR) { L.velY -= imp * 2.0; L.velX += (nx - L.restX) * imp * 0.7; R.velY -= imp * 0.5; }
+  else { R.velY -= imp * 2.0; R.velX += (nx - R.restX) * imp * 0.7; L.velY -= imp * 0.5; }
+  
   if (excitement < 15) currentCombo = 0;
-  flashOpacity = 0.2 + excitement * 0.003;
-  document.getElementById('flash').style.opacity = flashOpacity;
-  setTimeout(() => { document.getElementById('flash').style.opacity = '0'; }, 80);
 }
 
-canvas.addEventListener('click', e => handleTap(e.clientX, e.clientY));
-canvas.addEventListener('touchstart', e => { e.preventDefault(); handleTap(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  handleTap(e.clientX, e.clientY);
+});
 
-// Theme
+// ──── Theme ────
 document.querySelectorAll('.btn[data-theme]').forEach(btn => {
   btn.addEventListener('click', () => {
     currentTheme = parseInt(btn.dataset.theme);
@@ -550,38 +511,7 @@ document.querySelectorAll('.btn[data-theme]').forEach(btn => {
   });
 });
 
-// ═══════════════════════════════════════
-//  Rec Timeline
-// ═══════════════════════════════════════
-const recTimeline = [
-  {f:30,t:'gesture',side:'left'},{f:90,t:'tap',x:0.38,y:0.42},{f:160,t:'gesture',side:'right'},
-  {f:230,t:'tap',x:0.62,y:0.42},{f:300,t:'theme',theme:1},{f:360,t:'tap',x:0.5,y:0.44},
-  {f:420,t:'tap',x:0.5,y:0.44},{f:490,t:'gesture',side:'left'},{f:560,t:'tap',x:0.38,y:0.41},
-  {f:620,t:'tap',x:0.62,y:0.41},{f:700,t:'theme',theme:2},{f:760,t:'tap',x:0.5,y:0.43},
-  {f:790,t:'tap',x:0.5,y:0.43},{f:820,t:'tap',x:0.5,y:0.43},{f:850,t:'tap',x:0.5,y:0.43},
-  {f:900,t:'gesture',side:'right'},{f:960,t:'tap',x:0.44,y:0.45},{f:1010,t:'tap',x:0.56,y:0.45},
-  {f:1080,t:'theme',theme:0},{f:1140,t:'tap',x:0.5,y:0.42},{f:1170,t:'tap',x:0.5,y:0.42},
-  {f:1200,t:'tap',x:0.5,y:0.42},{f:1260,t:'gesture',side:'both'},{f:1320,t:'tap',x:0.5,y:0.44},
-  {f:1350,t:'tap',x:0.5,y:0.44},{f:1380,t:'tap',x:0.5,y:0.44},
-];
-
-function processRecTimeline() {
-  if (!isRec || !recRNG) return;
-  for (const ev of recTimeline) {
-    if (ev.f !== recFrame) continue;
-    if (ev.t === 'tap') {
-      excitement = Math.min(100, excitement + 25);
-      const imp = 1.4 + 0.6 * excitement / 100;
-      if (ev.x < 0.5) { L.velY -= imp*1.8; L.velX += (ev.x-L.restX)*imp*0.6; R.velY -= imp*0.4; }
-      else { R.velY -= imp*1.8; R.velX += (ev.x-R.restX)*imp*0.6; L.velY -= imp*0.4; }
-    } else if (ev.t === 'gesture') doGesture(ev.side);
-    else if (ev.t === 'theme') { currentTheme = ev.theme; document.querySelectorAll('.btn[data-theme]').forEach(b => b.classList.toggle('active', parseInt(b.dataset.theme)===ev.theme)); }
-  }
-}
-
-// ═══════════════════════════════════════
-//  Main Loop
-// ═══════════════════════════════════════
+// ──── Main Loop ────
 let accumulator = 0, simTime = 0, lastTS = 0;
 
 function loop(ts) {
@@ -592,30 +522,24 @@ function loop(ts) {
   lastTS = ts;
   if (frameDt > 0.05) frameDt = 0.05;
   if (frameDt <= 0) frameDt = 1/60;
-  if (isRec) { frameDt = 1/60; recFrame++; virtualTime += frameDt; simTime = virtualTime; processRecTimeline(); }
-  else simTime += frameDt;
+  
+  simTime += frameDt;
   const timeMs = simTime * 1000;
+  
   accumulator += frameDt;
   while (accumulator >= SUBSTEP) {
     const idle = idleAccel(simTime, SUBSTEP);
     stepPhysics(SUBSTEP, idle.lx, idle.ly, idle.rx, idle.ry);
     accumulator -= SUBSTEP;
   }
-  if (!isRec) maybeGesture(timeMs);
+  
+  maybeGesture(timeMs);
   updateBoinks(timeMs);
   updateStats(timeMs);
   warpMesh();
   
-  // Shake decay
-  shakeAmount *= 0.85;
-  const sx = (rng() - 0.5) * shakeAmount;
-  const sy = (rng() - 0.5) * shakeAmount;
-  
-  gl.clearColor(0.025, 0.025, 0.04, 1);
+  gl.clearColor(0.03, 0.03, 0.05, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
-  
-  gl.save && gl.save();
-  if (shakeAmount > 0.3) gl.viewport(Math.round(sx), Math.round(sy), canvas.width, canvas.height);
   
   gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
   gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
@@ -630,14 +554,11 @@ function loop(ts) {
   gl.uniform1f(uVMagL, L.speed);
   gl.uniform1f(uVMagR, R.speed);
   gl.uniform1f(uExc, excitement / 100);
+  gl.uniform1f(uTime, simTime);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
   gl.drawElements(gl.TRIANGLES, NT * 3, gl.UNSIGNED_SHORT, 0);
-  
-  if (shakeAmount > 0.3) gl.viewport(0, 0, canvas.width, canvas.height);
-  if (gl.restore) gl.restore();
 }
 
-if (isRec) { recRNG = new SeededRNG(42); document.getElementById('rec-indicator').style.display = 'block'; document.getElementById('tap-hint').style.display = 'none'; }
 requestAnimationFrame(loop);
 </script>
 </body>
