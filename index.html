@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Boing Lab</title>
+<title>Boing Lab — Placement Mode</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at center,#0d0d1a 0%,#06060c 100%);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#fff}
@@ -23,11 +23,15 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair}
 .stat-value.boink{color:#ffaa33}
 .stat-value.jiggle{color:#bb77ff}
 .stat-value.stretch{color:#44ddaa}
-#controls{display:flex;gap:8px;justify-content:center;pointer-events:auto}
+#controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;pointer-events:auto}
 .btn{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.7);padding:8px 16px;border-radius:12px;font-size:12px;font-weight:500;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:6px}
 .btn:hover,.btn:active{background:rgba(255,255,255,0.15);color:#fff;transform:translateY(-1px)}
 .btn.active{background:rgba(100,140,255,0.2);border-color:rgba(100,140,255,0.4);color:#99ccff}
 .btn svg{width:14px;height:14px;fill:currentColor}
+#place-hint{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:rgba(100,140,255,0.15);border:1px solid rgba(100,140,255,0.3);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:12px 20px;border-radius:16px;font-size:13px;color:rgba(255,255,255,0.8);pointer-events:none;opacity:0;transition:opacity 0.3s;z-index:20;text-align:center}
+#place-hint.visible{opacity:1}
+#place-hint .sub{font-size:11px;opacity:0.6;margin-top:4px}
+#place-dot{position:fixed;width:20px;height:20px;border-radius:50%;pointer-events:none;z-index:15;opacity:0;transition:opacity 0.2s;box-shadow:0 0 20px rgba(100,180,255,0.6)}
 #hint{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:rgba(255,255,255,0.3);font-size:16px;pointer-events:none;transition:opacity 0.5s;text-shadow:0 2px 8px rgba(0,0,0,0.5)}
 #hint .sub{font-size:12px;margin-top:4px;opacity:0.6}
 #loading{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:rgba(255,255,255,0.5);font-size:14px}
@@ -39,6 +43,12 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair}
 <div id="hint">Tap anywhere to boing<div class="sub">jiggle the chest</div></div>
 
 <canvas id="c"></canvas>
+
+<div id="place-hint">
+  <div id="place-msg">Tap LEFT zone</div>
+  <div class="sub">2 taps to set zones · Long-press to reposition</div>
+</div>
+<div id="place-dot"></div>
 
 <div id="ui">
   <div id="stats">
@@ -60,6 +70,7 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair}
     <button class="btn active" data-theme="0">🟠 Orange</button>
     <button class="btn" data-theme="1">🩵 Teal</button>
     <button class="btn" data-theme="2">🍷 Burgundy</button>
+    <button class="btn" id="btn-place">✦ Set Zones</button>
     <button class="btn" id="btn-file">📷 Photo</button>
   </div>
 </div>
@@ -70,10 +81,10 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair}
 'use strict';
 
 // ═══════════════════════════════════════════
-//  Boing Lab v3 — Enhanced Edition
+//  Boing Lab v3 — Placement Mode
 // ═══════════════════════════════════════════
 
-const GW = 100, GH = 180; // Optimized grid size
+const GW = 100, GH = 180;
 const SUBSTEP = 0.001;
 const K_BASE = 120;
 const DAMP = 3.0;
@@ -93,7 +104,13 @@ let imageLoaded = false;
 let imgAspect = 1;
 let statsCollapsed = false;
 
-// Stats toggle
+// Placement mode
+let placing = false;
+let placeStep = 0;
+let tmpL = null, tmpR = null;
+let longPressTimer = null;
+const LONG_PRESS_MS = 400;
+
 document.getElementById('stats-header').addEventListener('click', () => {
   statsCollapsed = !statsCollapsed;
   document.getElementById('stats').classList.toggle('collapsed', statsCollapsed);
@@ -109,7 +126,6 @@ class ChestSpring {
     this.damping = DAMP;
     this.mass = 1;
     this.prevVelY = 0;
-    this.trail = []; // Position trail for visual effects
   }
   get dX() { return this.posX - this.restX; }
   get dY() { return this.posY - this.restY; }
@@ -129,7 +145,6 @@ const canvas = document.getElementById('c');
 const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' });
 if (!gl) { alert('WebGL required'); throw 0; }
 
-// Shaders with enhanced visuals
 const VSRC = `
 attribute vec2 a_pos;
 attribute vec2 a_uv;
@@ -150,7 +165,6 @@ uniform float u_vMagL, u_vMagR;
 uniform float u_excite;
 uniform float u_time;
 
-// Improved glow with better falloff
 float glow(vec2 uv, vec2 center, float intensity){
   float d = length(uv - center);
   float core = exp(-d * 15.0) * intensity * 0.6;
@@ -161,27 +175,22 @@ float glow(vec2 uv, vec2 center, float intensity){
 void main(){
   vec4 c = texture2D(u_tex, v_uv);
   
-  // Enhanced jiggle glow with warm/cool color mixing
   float gL = glow(v_uv, u_spL, u_vMagL * 800.0);
   float gR = glow(v_uv, u_spR, u_vMagR * 800.0);
   float glowVal = max(gL, gR);
   
-  // Warm core glow
   vec3 warmCore = vec3(1.0, 0.85, 0.6);
   c.rgb += warmCore * glowVal * 0.5;
   
-  // Cool rim glow for depth
   vec3 coolRim = vec3(0.4, 0.6, 1.0);
   c.rgb += coolRim * glowVal * 0.15;
   
-  // Subtle pulse ring on high excitement
   if(u_excite > 0.5){
     float ring = abs(length(v_uv - u_spL) - 0.12) * abs(length(v_uv - u_spR) - 0.12);
     float pulse = sin(u_time * 3.0) * 0.5 + 0.5;
     c.rgb += vec3(1.0, 0.9, 0.7) * smoothstep(0.02, 0.0, ring) * pulse * 0.1 * u_excite;
   }
   
-  // Theme recoloring with better detection
   if(u_theme > 0){
     float isOutfit = step(0.55, c.r) * step(c.g, 0.48) * step(c.b, 0.32) * step(c.r - c.b, 0.20) * step(c.r - c.g, 0.05);
     float isOutfit2 = step(0.58, c.r) * step(c.g, 0.40) * step(0.12, c.g) * step(c.b, 0.28) * step(c.r - c.b, 0.28);
@@ -301,7 +310,7 @@ function resizeCanvas() {
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
-// ──── Audio (Web Audio API) ────
+// ──── Audio ────
 let audioCtx = null;
 function ensureAudio() {
   if (!audioCtx) {
@@ -316,18 +325,14 @@ function playBoing(freq, vol) {
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   const filter = audioCtx.createBiquadFilter();
-  
   osc.type = 'sine';
   filter.type = 'lowpass';
   filter.frequency.setValueAtTime(freq * 2, t);
   filter.frequency.exponentialRampToValueAtTime(freq * 0.3, t + 0.3);
-  
   osc.frequency.setValueAtTime(freq * 1.8, t);
   osc.frequency.exponentialRampToValueAtTime(freq * 0.4, t + 0.3);
-  
   gain.gain.setValueAtTime(vol, t);
   gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
-  
   osc.connect(filter);
   filter.connect(gain);
   gain.connect(audioCtx.destination);
@@ -346,6 +351,100 @@ function playJiggle(vol) {
   osc.connect(gain).connect(audioCtx.destination);
   osc.start(t); osc.stop(t + 0.1);
 }
+
+// ──── Placement UI ────
+const placeHint = document.getElementById('place-hint');
+const placeMsg = document.getElementById('place-msg');
+const placeDot = document.getElementById('place-dot');
+
+function showPlacement() {
+  placing = true;
+  placeStep = 0;
+  tmpL = null; tmpR = null;
+  placeHint.classList.add('visible');
+  placeMsg.textContent = 'Tap LEFT zone';
+  setTimeout(() => { if (placing && placeStep === 0) placeHint.classList.remove('visible'); }, 4000);
+}
+
+function hidePlacement() {
+  placing = false;
+  placeStep = 0;
+  tmpL = null; tmpR = null;
+  placeHint.classList.remove('visible');
+  placeDot.style.opacity = '0';
+}
+
+function screenToUV(sx, sy) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const nx = (sx * dpr) / canvas.width;
+  const ny = (sy * dpr) / canvas.height;
+  return { u: Math.max(0.05, Math.min(0.95, nx)), v: Math.max(0.05, Math.min(0.95, ny)) };
+}
+
+function showDotAt(sx, sy) {
+  placeDot.style.left = (sx - 10) + 'px';
+  placeDot.style.top = (sy - 10) + 'px';
+  placeDot.style.background = 'rgba(100,180,255,0.8)';
+  placeDot.style.opacity = '1';
+}
+
+function commitPlacement(luv, ruv) {
+  const oldVL = { x: L.velX, y: L.velY };
+  const oldVR = { x: R.velX, y: R.velY };
+  L.restX = luv.u; L.restY = luv.v;
+  L.posX = luv.u; L.posY = luv.v;
+  L.velX = oldVL.x; L.velY = oldVL.y;
+  R.restX = ruv.u; R.restY = ruv.v;
+  R.posX = ruv.u; R.posY = ruv.v;
+  R.velX = oldVR.x; R.velY = oldVR.y;
+  L.stiffness = K_BASE / Math.pow(L.radius, 1.3);
+  R.stiffness = K_BASE / Math.pow(R.radius, 1.3);
+  hidePlacement();
+}
+
+// ──── Placement Interaction ────
+let touchStartX = 0, touchStartY = 0;
+let touchStartTime = 0;
+let isLongPress = false;
+
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  touchStartX = e.clientX;
+  touchStartY = e.clientY;
+  touchStartTime = Date.now();
+  isLongPress = false;
+  longPressTimer = setTimeout(() => {
+    isLongPress = true;
+    if (!placing) showPlacement();
+  }, LONG_PRESS_MS);
+});
+
+canvas.addEventListener('pointerup', e => {
+  clearTimeout(longPressTimer);
+  const elapsed = Date.now() - touchStartTime;
+  if (isLongPress) { return; }
+  if (elapsed < LONG_PRESS_MS && !placing) {
+    handleTap(touchStartX, touchStartY);
+  } else if (placing) {
+    const uv = screenToUV(touchStartX, touchStartY);
+    if (placeStep === 0) {
+      tmpL = uv;
+      placeStep = 1;
+      showDotAt(touchStartX, touchStartY);
+      placeMsg.textContent = 'Tap RIGHT zone';
+      placeHint.classList.add('visible');
+    } else if (placeStep === 1) {
+      tmpR = uv;
+      placeStep = 2;
+      commitPlacement(tmpL, tmpR);
+    }
+  }
+});
+
+document.getElementById('btn-place').addEventListener('click', () => {
+  if (placing) hidePlacement();
+  else showPlacement();
+});
 
 // ──── Physics ────
 function stepPhysics(dt, axL, ayL, axR, ayR) {
@@ -367,9 +466,8 @@ function stepPhysics(dt, axL, ayL, axR, ayR) {
   R.velX -= fx_c * dt; R.velY -= fy_c * dt;
 }
 
-// ──── Mesh Warp ────
 function warpMesh() {
-  const WARP = 8.0; // Increased for more dramatic effect
+  const WARP = 8.0;
   for (let j = 0; j < GH; j++) {
     for (let i = 0; i < GW; i++) {
       const k = j * GW + i;
@@ -385,7 +483,6 @@ function warpMesh() {
           const vb = 0.1 + 0.9 * Math.max(0, Math.min(1, vertT));
           dx += sp.dX * WARP * f * vb;
           dy += sp.dY * WARP * f * vb;
-          // Enhanced squash & stretch
           const s = Math.abs(sp.dY) * WARP * f * vb * 0.35;
           if (sp.dY < 0) dx -= Math.sign(ddx || 0.001) * s * Math.abs(ddx) / sp.radius;
           else dx += Math.sign(ddx || 0.001) * s * 0.4 * Math.abs(ddx) / sp.radius;
@@ -399,7 +496,6 @@ function warpMesh() {
   gl.bufferData(gl.ARRAY_BUFFER, positions, gl.DYNAMIC_DRAW);
 }
 
-// ──── Idle Animations ────
 let breathPhase = 0, swayPhase = 0;
 function heartRate() { return 68 + 64 * excitement / 100; }
 function breathRate() { return 10 + 14 * excitement / 100; }
@@ -430,7 +526,6 @@ function maybeGesture(timeMs) {
   }
 }
 
-// ──── Stats ────
 function updateBoinks(timeMs) {
   for (const sp of [L, R]) {
     const sY = Math.sign(sp.velY), pY = Math.sign(sp.prevVelY);
@@ -475,34 +570,24 @@ function updateStats(timeMs) {
   }
 }
 
-// ──── Tap Handler ────
 let lastTap = 0;
 function handleTap(cx, cy) {
   ensureAudio();
   const now = Date.now();
   if (now - lastTap < 3000) document.getElementById('hint').style.opacity = '0';
   lastTap = now;
-  
   excitement = Math.min(100, excitement + 30);
-  const nx = cx / canvas.width;
-  const ny = cy / canvas.height;
-  
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const nx = (cx * dpr) / canvas.width;
+  const ny = (cy * dpr) / canvas.height;
   const dL = Math.hypot(nx - L.restX, ny - L.restY);
   const dR = Math.hypot(nx - R.restX, ny - R.restY);
   const imp = 1.8 + 0.8 * excitement / 100;
-  
   if (dL < dR) { L.velY -= imp * 2.0; L.velX += (nx - L.restX) * imp * 0.7; R.velY -= imp * 0.5; }
   else { R.velY -= imp * 2.0; R.velX += (nx - R.restX) * imp * 0.7; L.velY -= imp * 0.5; }
-  
   if (excitement < 15) currentCombo = 0;
 }
 
-canvas.addEventListener('pointerdown', e => {
-  e.preventDefault();
-  handleTap(e.clientX, e.clientY);
-});
-
-// ──── Theme ────
 document.querySelectorAll('.btn[data-theme]').forEach(btn => {
   btn.addEventListener('click', () => {
     currentTheme = parseInt(btn.dataset.theme);
@@ -511,7 +596,6 @@ document.querySelectorAll('.btn[data-theme]').forEach(btn => {
   });
 });
 
-// ──── Main Loop ────
 let accumulator = 0, simTime = 0, lastTS = 0;
 
 function loop(ts) {
@@ -522,25 +606,20 @@ function loop(ts) {
   lastTS = ts;
   if (frameDt > 0.05) frameDt = 0.05;
   if (frameDt <= 0) frameDt = 1/60;
-  
   simTime += frameDt;
   const timeMs = simTime * 1000;
-  
   accumulator += frameDt;
   while (accumulator >= SUBSTEP) {
     const idle = idleAccel(simTime, SUBSTEP);
     stepPhysics(SUBSTEP, idle.lx, idle.ly, idle.rx, idle.ry);
     accumulator -= SUBSTEP;
   }
-  
   maybeGesture(timeMs);
   updateBoinks(timeMs);
   updateStats(timeMs);
   warpMesh();
-  
   gl.clearColor(0.03, 0.03, 0.05, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
-  
   gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
   gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf);
