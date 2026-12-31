@@ -42,7 +42,7 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair}
 <div id="hint">Tap anywhere to boing<div class="sub">jiggle the chest</div></div>
 
 <canvas id="c"></canvas>
-<canvas id="eye-overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:5;opacity:0.75"></canvas>
+<canvas id="eye-overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:5"></canvas>
 
 <div id="place-hint">
   <div id="place-msg">Tap LEFT zone</div>
@@ -85,10 +85,10 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair}
 
 const GW = 100, GH = 180;
 const SUBSTEP = 0.001;
-const K_BASE = 120;
-const DAMP = 3.0;
-const COUPLE_K = 25;
-const GRAVITY = 0.001;
+const K_BASE = 100;
+const DAMP = 3.2;
+const COUPLE_K = 22;
+const GRAVITY = 0.0008;
 
 let excitement = 0;
 let boinksL = 0, boinksR = 0;
@@ -147,8 +147,8 @@ class ChestSpring {
 
 let L, R;
 function initSprings() {
-  L = new ChestSpring(0.38, 0.42, 0.10);
-  R = new ChestSpring(0.62, 0.42, 0.10);
+  L = new ChestSpring(0.40, 0.39, 0.10);
+  R = new ChestSpring(0.60, 0.39, 0.10);
 }
 initSprings();
 
@@ -173,29 +173,11 @@ varying vec2 v_uv;
 uniform sampler2D u_tex;
 uniform int u_theme;
 uniform vec2 u_spL, u_spR;
-uniform float u_vMagL, u_vMagR;
 uniform float u_excite;
 uniform float u_time;
 
-float glow(vec2 uv, vec2 center, float intensity){
-  float d = length(uv - center);
-  float core = exp(-d * 20.0) * intensity * 0.08;
-  float halo = exp(-d * 10.0) * intensity * 0.02;
-  return core + halo;
-}
-
 void main(){
   vec4 c = texture2D(u_tex, v_uv);
-  
-  float gL = glow(v_uv, u_spL, u_vMagL * 60.0);
-  float gR = glow(v_uv, u_spR, u_vMagR * 60.0);
-  float glowVal = max(gL, gR);
-  
-  vec3 warmCore = vec3(1.0, 0.82, 0.55);
-  c.rgb += warmCore * glowVal * 0.25;
-  
-  vec3 coolRim = vec3(0.3, 0.5, 1.0);
-  c.rgb += coolRim * glowVal * 0.05;
   
   if(u_theme > 0){
     float isOutfit = step(0.55, c.r) * step(c.g, 0.48) * step(c.b, 0.32) * step(c.r - c.b, 0.20) * step(c.r - c.g, 0.05);
@@ -231,8 +213,6 @@ const uTex = gl.getUniformLocation(prog, 'u_tex');
 const uTheme = gl.getUniformLocation(prog, 'u_theme');
 const uSpL = gl.getUniformLocation(prog, 'u_spL');
 const uSpR = gl.getUniformLocation(prog, 'u_spR');
-const uVMagL = gl.getUniformLocation(prog, 'u_vMagL');
-const uVMagR = gl.getUniformLocation(prog, 'u_vMagR');
 const uExc = gl.getUniformLocation(prog, 'u_excite');
 const uTime = gl.getUniformLocation(prog, 'u_time');
 gl.enableVertexAttribArray(aPos);
@@ -362,11 +342,11 @@ function playJiggle(vol) {
 const eyeCanvas = document.getElementById('eye-overlay');
 const eyeCtx = eyeCanvas.getContext('2d');
 
-// Eye positions (relative to image UV space, y increases downward)
-// Based on original 768x1365 image proportions
+// Eye positions (relative to image UV space)
+// Based on original 768x1365 photo proportions
 const eyePositions = {
-  left:  { x: 0.435, y: 0.132, width: 0.050, height: 0.018 },
-  right: { x: 0.555, y: 0.142, width: 0.050, height: 0.018 }
+  left:  { x: 0.43, y: 0.175, width: 0.048, height: 0.016 },
+  right: { x: 0.555, y: 0.182, width: 0.048, height: 0.016 }
 };
 
 let blinkState = {
@@ -387,18 +367,26 @@ function updateBlinks(dt) {
     const blink = blinkState[side];
     blink.nextBlink -= dt * 1000;
     
-    // Trigger blink
+    // Trigger blink — sometimes asymmetric (one eye slightly delayed)
     if (blink.nextBlink <= 0 && blink.open > 0.9) {
       blink.targetOpen = 0.0;
-      blink.nextBlink = 2500 + Math.random() * 4000; // Next blink in 2.5-6.5s
+      blink.nextBlink = 2500 + Math.random() * 4000;
+      // Other eye blinks within 0-150ms for natural asymmetry
+      const other = side === 'left' ? 'right' : 'left';
+      setTimeout(() => {
+        if (blinkState[other].open > 0.9) {
+          blinkState[other].targetOpen = 0.0;
+        }
+      }, Math.random() * 120);
     }
     
-    // Animate blink (fast close, slightly slower open)
-    const blinkSpeed = blink.targetOpen < blink.open ? 8.0 : 3.0;
+    // Animate blink — fast close, natural open
+    const closing = blink.targetOpen < blink.open;
+    const blinkSpeed = closing ? 12.0 : 4.0;
     blink.open += (blink.targetOpen - blink.open) * blinkSpeed * dt;
     
     // Reset when fully closed
-    if (blink.open < 0.05 && blink.targetOpen === 0.0) {
+    if (blink.open < 0.03 && blink.targetOpen === 0.0) {
       blink.targetOpen = 1.0;
     }
   }
@@ -408,74 +396,91 @@ function drawEye(ctx, x, y, w, h, openness) {
   ctx.save();
   ctx.translate(x, y);
   
+  const isClosed = openness < 0.15;
+  const eyeH = h * (0.15 + openness * 0.85);
+  
   // Eye socket shadow
-  ctx.fillStyle = 'rgba(80, 50, 30, 0.15)';
+  ctx.fillStyle = 'rgba(100, 65, 40, 0.12)';
   ctx.beginPath();
-  ctx.ellipse(0, 0, w * 0.7, h * 0.8, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, w * 0.65, h * 0.7, 0, 0, Math.PI * 2);
   ctx.fill();
   
-  // Eye white (slightly off-white for realism)
-  const eyeH = h * (0.2 + openness * 0.8);
-  ctx.fillStyle = '#f0ece4';
-  ctx.beginPath();
-  ctx.ellipse(0, 0, w/2, eyeH/2, 0, 0, Math.PI * 2);
-  ctx.fill();
-  
-  // Iris/pupil (only visible when eye is open)
-  if (openness > 0.25) {
-    const irisAlpha = Math.min(1, (openness - 0.25) / 0.4);
-    const irisSize = Math.min(w, eyeH) * 0.45;
+  if (!isClosed) {
+    // Eye white — warm off-white
+    ctx.fillStyle = '#ede8df';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, w/2, eyeH/2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Inner shadow for depth
+    ctx.fillStyle = 'rgba(180, 160, 140, 0.2)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, w/2, eyeH/2, 0, 0, Math.PI * 2);
+    ctx.fill();
     
     // Iris
-    ctx.fillStyle = `rgba(50, 30, 15, ${irisAlpha * 0.85})`;
+    const irisAlpha = Math.min(1, openness / 0.5);
+    const irisSize = eyeH * 0.55;
+    ctx.fillStyle = `rgba(55, 32, 18, ${irisAlpha * 0.9})`;
     ctx.beginPath();
     ctx.arc(0, 0, irisSize/2, 0, Math.PI * 2);
     ctx.fill();
     
     // Pupil
-    ctx.fillStyle = `rgba(10, 5, 0, ${irisAlpha})`;
+    ctx.fillStyle = `rgba(8, 4, 2, ${irisAlpha})`;
     ctx.beginPath();
     ctx.arc(0, 0, irisSize/4, 0, Math.PI * 2);
     ctx.fill();
     
-    // Subtle highlight
-    ctx.fillStyle = `rgba(255, 255, 255, ${irisAlpha * 0.35})`;
+    // Catch light
+    ctx.fillStyle = `rgba(255, 255, 255, ${irisAlpha * 0.3})`;
     ctx.beginPath();
-    ctx.arc(-irisSize/5, -irisSize/5, irisSize/7, 0, Math.PI * 2);
+    ctx.arc(-irisSize/5, -irisSize/6, irisSize/8, 0, Math.PI * 2);
     ctx.fill();
   }
   
-  // Upper eyelid line
-  if (openness > 0.1) {
-    ctx.strokeStyle = `rgba(60, 35, 20, ${0.3 + openness * 0.2})`;
-    ctx.lineWidth = Math.max(1, h * 0.12);
+  // Upper eyelid crease
+  if (openness > 0.05) {
+    ctx.strokeStyle = `rgba(90, 55, 35, ${0.25 * openness})`;
+    ctx.lineWidth = Math.max(0.8, h * 0.08);
     ctx.beginPath();
-    ctx.ellipse(0, -eyeH * 0.1, w/2 + 1, eyeH/2 + 1, 0, Math.PI, Math.PI * 2);
+    ctx.ellipse(0, -eyeH * 0.05, w/2 + 2, eyeH/2 + 2, 0, Math.PI * 0.95, Math.PI * 2.05);
     ctx.stroke();
   }
   
-  // Lower eyelid line (faint)
+  // Lower lash line
   if (openness > 0.1) {
-    ctx.strokeStyle = `rgba(80, 50, 30, 0.15)`;
-    ctx.lineWidth = Math.max(0.5, h * 0.06);
+    ctx.strokeStyle = `rgba(100, 60, 35, 0.15)`;
+    ctx.lineWidth = Math.max(0.5, h * 0.04);
     ctx.beginPath();
-    ctx.ellipse(0, eyeH * 0.15, w/2, eyeH/2, 0, 0, Math.PI);
+    ctx.ellipse(0, eyeH * 0.1, w * 0.45, eyeH * 0.4, 0, 0.1, Math.PI - 0.1);
     ctx.stroke();
   }
   
-  // Eyelid cover when blinking
-  if (openness < 0.95) {
-    const coverAmount = 1.0 - openness;
-    // Upper lid comes down
-    const upperCover = h * coverAmount * 0.6;
-    ctx.fillStyle = 'rgba(195, 155, 120, 0.92)';
+  // Eyelid skin when blinking
+  if (openness < 0.9) {
+    const cover = 1.0 - openness;
+    const skinColor = 'rgba(190, 150, 115, 0.93)';
+    
+    // Upper lid descends
+    const upperDrop = h * cover * 0.55;
+    ctx.fillStyle = skinColor;
     ctx.beginPath();
-    ctx.ellipse(0, -h * 0.3 + upperCover * 0.3, w/2 + 2, upperCover + h * 0.2, 0, 0, Math.PI * 2);
+    ctx.moveTo(-w/2 - 2, -h * 0.5);
+    ctx.lineTo(w/2 + 2, -h * 0.5);
+    ctx.lineTo(w/2 + 2, -h * 0.5 + upperDrop);
+    ctx.quadraticCurveTo(0, -h * 0.5 + upperDrop + h * 0.15, -w/2 - 2, -h * 0.5 + upperDrop);
+    ctx.closePath();
     ctx.fill();
-    // Lower lid comes up
-    const lowerCover = h * coverAmount * 0.4;
+    
+    // Lower lid rises slightly
+    const lowerRise = h * cover * 0.25;
     ctx.beginPath();
-    ctx.ellipse(0, h * 0.3 - lowerCover * 0.3, w/2 + 2, lowerCover + h * 0.15, 0, 0, Math.PI * 2);
+    ctx.moveTo(-w/2 - 2, h * 0.5);
+    ctx.lineTo(w/2 + 2, h * 0.5);
+    ctx.lineTo(w/2 + 2, h * 0.5 - lowerRise);
+    ctx.quadraticCurveTo(0, h * 0.5 - lowerRise - h * 0.1, -w/2 - 2, h * 0.5 - lowerRise);
+    ctx.closePath();
     ctx.fill();
   }
   
@@ -670,7 +675,7 @@ function stepPhysics(dt, axL, ayL, axR, ayR) {
 }
 
 function warpMesh() {
-  const WARP = 8.0;
+  const WARP = 10.0;
   for (let j = 0; j < GH; j++) {
     for (let i = 0; i < GW; i++) {
       const k = j * GW + i;
@@ -679,16 +684,27 @@ function warpMesh() {
       for (const sp of [L, R]) {
         const ddx = u - sp.restX, ddy = v - sp.restY;
         const dist = Math.hypot(ddx, ddy);
-        if (dist < sp.radius * 1.5) {
-          const t = Math.min(1, dist / (sp.radius * 1.5));
-          const f = 0.5 + 0.5 * Math.cos(Math.PI * t);
-          const vertT = (v - (sp.restY - sp.radius)) / (sp.radius * 2.5);
-          const vb = 0.1 + 0.9 * Math.max(0, Math.min(1, vertT));
-          dx += sp.dX * WARP * f * vb;
-          dy += sp.dY * WARP * f * vb;
-          const s = Math.abs(sp.dY) * WARP * f * vb * 0.35;
-          if (sp.dY < 0) dx -= Math.sign(ddx || 0.001) * s * Math.abs(ddx) / sp.radius;
-          else dx += Math.sign(ddx || 0.001) * s * 0.4 * Math.abs(ddx) / sp.radius;
+        if (dist < sp.radius * 1.6) {
+          const t = Math.min(1, dist / (sp.radius * 1.6));
+          // Smoothstep falloff for softer edges
+          const f = t * t * (3 - 2 * t);
+          const fSmooth = 1 - f;
+          // Vertical bias: top stays attached, bottom swings free
+          const vertT = (v - (sp.restY - sp.radius * 0.9)) / (sp.radius * 2.0);
+          const vb = 0.05 + 0.95 * Math.max(0, Math.min(1, vertT));
+          // Primary displacement
+          dx += sp.dX * WARP * fSmooth * vb;
+          dy += sp.dY * WARP * fSmooth * vb;
+          // Squash & stretch: volume preservation
+          const stretch = sp.dY * WARP * fSmooth * vb;
+          const squish = Math.abs(stretch) * 0.3;
+          if (stretch < 0) {
+            // Stretching down — squeeze inward
+            dx -= Math.sign(ddx || 0.001) * squish * Math.abs(ddx) / sp.radius;
+          } else {
+            // Compressing up — bulge outward
+            dx += Math.sign(ddx || 0.001) * squish * 0.5 * Math.abs(ddx) / sp.radius;
+          }
         }
       }
       positions[k*2] = u + dx;
@@ -707,10 +723,13 @@ function idleAccel(time, dt) {
   const br = breathRate();
   const omegaB = 2 * Math.PI * br / 60;
   breathPhase += omegaB * dt;
-  const ba = 0.05 + 0.1 * excitement / 100;
-  const ay = -ba * omegaB * omegaB * Math.sin(breathPhase);
-  swayPhase += 2 * Math.PI * 0.08 * dt;
-  const ax = -0.02 * Math.pow(2 * Math.PI * 0.08, 2) * Math.sin(swayPhase);
+  // Two-frequency breathing for more natural feel
+  const ba1 = 0.04 + 0.08 * excitement / 100;
+  const ba2 = 0.015 + 0.02 * excitement / 100;
+  const ay = -(ba1 * Math.sin(breathPhase) + ba2 * Math.sin(breathPhase * 2.3)) * omegaB * omegaB * 0.01;
+  // Subtle sway
+  swayPhase += 2 * Math.PI * 0.07 * dt;
+  const ax = -0.012 * Math.pow(2 * Math.PI * 0.07, 2) * Math.sin(swayPhase) * 0.01;
   return { lx: ax, ly: ay, rx: ax, ry: ay };
 }
 
@@ -893,8 +912,6 @@ function loop(ts) {
   gl.uniform1i(uTheme, currentTheme);
   gl.uniform2f(uSpL, L.posX, L.posY);
   gl.uniform2f(uSpR, R.posX, R.posY);
-  gl.uniform1f(uVMagL, L.speed);
-  gl.uniform1f(uVMagR, R.speed);
   gl.uniform1f(uExc, excitement / 100);
   gl.uniform1f(uTime, simTime);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
