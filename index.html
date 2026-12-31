@@ -31,7 +31,6 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair}
 #place-hint{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:rgba(100,140,255,0.15);border:1px solid rgba(100,140,255,0.3);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:12px 20px;border-radius:16px;font-size:13px;color:rgba(255,255,255,0.8);pointer-events:none;opacity:0;transition:opacity 0.3s;z-index:20;text-align:center}
 #place-hint.visible{opacity:1}
 #place-hint .sub{font-size:11px;opacity:0.6;margin-top:4px}
-#place-dot{position:fixed;width:20px;height:20px;border-radius:50%;pointer-events:none;z-index:15;opacity:0;transition:opacity 0.2s;box-shadow:0 0 20px rgba(100,180,255,0.6)}
 #hint{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:rgba(255,255,255,0.3);font-size:16px;pointer-events:none;transition:opacity 0.5s;text-shadow:0 2px 8px rgba(0,0,0,0.5)}
 #hint .sub{font-size:12px;margin-top:4px;opacity:0.6}
 #loading{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:rgba(255,255,255,0.5);font-size:14px}
@@ -48,7 +47,6 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair}
   <div id="place-msg">Tap LEFT zone</div>
   <div class="sub">2 taps to set zones · Long-press to reposition</div>
 </div>
-<div id="place-dot"></div>
 
 <div id="ui">
   <div id="stats">
@@ -104,6 +102,16 @@ let imageLoaded = false;
 let imgAspect = 1;
 let statsCollapsed = false;
 
+// Jiggle types
+const JIGGLE_TYPES = {
+  BOUNCE: 'bounce',      // Normal spring bounce
+  VIBRATE: 'vibrate',    // Rapid small vibrations
+  WAVE: 'wave',          // Slow wave motion
+  SHAKE: 'shake'         // Random directional shake
+};
+let currentJiggleType = JIGGLE_TYPES.BOUNCE;
+let jiggleCycleTime = 0;
+
 // Placement mode
 let placing = false;
 let placeStep = 0;
@@ -126,6 +134,9 @@ class ChestSpring {
     this.damping = DAMP;
     this.mass = 1;
     this.prevVelY = 0;
+    // Jiggle mode state
+    this.vibratePhase = 0;
+    this.wavePhase = 0;
   }
   get dX() { return this.posX - this.restX; }
   get dY() { return this.posY - this.restY; }
@@ -355,7 +366,6 @@ function playJiggle(vol) {
 // ──── Placement UI ────
 const placeHint = document.getElementById('place-hint');
 const placeMsg = document.getElementById('place-msg');
-const placeDot = document.getElementById('place-dot');
 
 function showPlacement() {
   placing = true;
@@ -371,7 +381,6 @@ function hidePlacement() {
   placeStep = 0;
   tmpL = null; tmpR = null;
   placeHint.classList.remove('visible');
-  placeDot.style.opacity = '0';
 }
 
 function screenToUV(sx, sy) {
@@ -379,13 +388,6 @@ function screenToUV(sx, sy) {
   const nx = (sx * dpr) / canvas.width;
   const ny = (sy * dpr) / canvas.height;
   return { u: Math.max(0.05, Math.min(0.95, nx)), v: Math.max(0.05, Math.min(0.95, ny)) };
-}
-
-function showDotAt(sx, sy) {
-  placeDot.style.left = (sx - 10) + 'px';
-  placeDot.style.top = (sy - 10) + 'px';
-  placeDot.style.background = 'rgba(100,180,255,0.8)';
-  placeDot.style.opacity = '1';
 }
 
 function commitPlacement(luv, ruv) {
@@ -406,12 +408,15 @@ function commitPlacement(luv, ruv) {
 let touchStartX = 0, touchStartY = 0;
 let touchStartTime = 0;
 let isLongPress = false;
+let lastTapTime = 0;
+let touchMoveDist = 0;
 
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
   touchStartX = e.clientX;
   touchStartY = e.clientY;
   touchStartTime = Date.now();
+  touchMoveDist = 0;
   isLongPress = false;
   longPressTimer = setTimeout(() => {
     isLongPress = true;
@@ -419,18 +424,34 @@ canvas.addEventListener('pointerdown', e => {
   }, LONG_PRESS_MS);
 });
 
+canvas.addEventListener('pointermove', e => {
+  if (touchStartTime) {
+    const dx = e.clientX - touchStartX;
+    const dy = e.clientY - touchStartY;
+    touchMoveDist += Math.hypot(dx, dy);
+  }
+});
+
 canvas.addEventListener('pointerup', e => {
   clearTimeout(longPressTimer);
   const elapsed = Date.now() - touchStartTime;
-  if (isLongPress) { return; }
-  if (elapsed < LONG_PRESS_MS && !placing) {
-    handleTap(touchStartX, touchStartY);
-  } else if (placing) {
+  const now = Date.now();
+  const timeSinceLastTap = now - lastTapTime;
+  
+  if (isLongPress) {
+    // Long press: wave mode (slow deep oscillation)
+    if (!placing) {
+      currentJiggleType = JIGGLE_TYPES.WAVE;
+      applyJiggle(touchStartX, touchStartY, 'wave');
+    }
+    return;
+  }
+  
+  if (placing) {
     const uv = screenToUV(touchStartX, touchStartY);
     if (placeStep === 0) {
       tmpL = uv;
       placeStep = 1;
-      showDotAt(touchStartX, touchStartY);
       placeMsg.textContent = 'Tap RIGHT zone';
       placeHint.classList.add('visible');
     } else if (placeStep === 1) {
@@ -438,7 +459,25 @@ canvas.addEventListener('pointerup', e => {
       placeStep = 2;
       commitPlacement(tmpL, tmpR);
     }
+    return;
   }
+  
+  // Detect interaction type
+  if (touchMoveDist > 30) {
+    // Swipe: shake mode
+    currentJiggleType = JIGGLE_TYPES.SHAKE;
+    applyJiggle(touchStartX, touchStartY, 'shake');
+  } else if (timeSinceLastTap < 250) {
+    // Double tap: vibrate mode
+    currentJiggleType = JIGGLE_TYPES.VIBRATE;
+    applyJiggle(touchStartX, touchStartY, 'vibrate');
+  } else {
+    // Single tap: normal bounce
+    currentJiggleType = JIGGLE_TYPES.BOUNCE;
+    handleTap(touchStartX, touchStartY);
+  }
+  
+  lastTapTime = now;
 });
 
 document.getElementById('btn-place').addEventListener('click', () => {
@@ -449,8 +488,22 @@ document.getElementById('btn-place').addEventListener('click', () => {
 // ──── Physics ────
 function stepPhysics(dt, axL, ayL, axR, ayR) {
   for (const sp of [L, R]) {
-    const fx = sp.stiffness * (sp.restX - sp.posX) - sp.damping * sp.velX;
-    const fy = sp.stiffness * (sp.restY - sp.posY) - sp.damping * sp.velY + GRAVITY;
+    let fx = sp.stiffness * (sp.restX - sp.posX) - sp.damping * sp.velX;
+    let fy = sp.stiffness * (sp.restY - sp.posY) - sp.damping * sp.velY + GRAVITY;
+    
+    // Wave mode: add slow oscillation force
+    if (currentJiggleType === JIGGLE_TYPES.WAVE) {
+      sp.wavePhase += dt * 3.0;
+      const waveForce = Math.sin(sp.wavePhase) * 0.8;
+      fy += waveForce * 50;
+    }
+    
+    // Vibrate mode: higher damping for quick settling
+    if (currentJiggleType === JIGGLE_TYPES.VIBRATE) {
+      fx -= sp.velX * 2.0;
+      fy -= sp.velY * 2.0;
+    }
+    
     sp.velX += (fx / sp.mass + (sp === L ? axL : axR)) * dt;
     sp.velY += (fy / sp.mass + (sp === L ? ayL : ayR)) * dt;
     sp.posX += sp.velX * dt;
@@ -548,6 +601,13 @@ function updateBoinks(timeMs) {
 
 function updateStats(timeMs) {
   excitement = Math.max(0, excitement - 2.0 * SUBSTEP * 1000);
+  
+  // Decay jiggle type back to normal after 2 seconds of no interaction
+  jiggleCycleTime += SUBSTEP;
+  if (jiggleCycleTime > 2.0 && currentJiggleType !== JIGGLE_TYPES.BOUNCE) {
+    currentJiggleType = JIGGLE_TYPES.BOUNCE;
+  }
+  
   const hr = heartRate(), br = breathRate();
   const cutoff = timeMs - 2000;
   bounceTimes = bounceTimes.filter(t => t > cutoff);
@@ -571,12 +631,64 @@ function updateStats(timeMs) {
 }
 
 let lastTap = 0;
+
+function applyJiggle(cx, cy, type) {
+  ensureAudio();
+  const now = Date.now();
+  if (now - lastTap < 3000) document.getElementById('hint').style.opacity = '0';
+  lastTap = now;
+  excitement = Math.min(100, excitement + 25);
+  jiggleCycleTime = 0; // Reset decay timer
+  
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const nx = (cx * dpr) / canvas.width;
+  const ny = (cy * dpr) / canvas.height;
+  const dL = Math.hypot(nx - L.restX, ny - L.restY);
+  const dR = Math.hypot(nx - R.restX, ny - R.restY);
+  const imp = 1.5 + 0.6 * excitement / 100;
+  
+  if (type === 'vibrate') {
+    // Rapid small vibrations
+    const vibImp = imp * 0.4;
+    for (let i = 0; i < 6; i++) {
+      setTimeout(() => {
+        L.velY += (Math.random() - 0.5) * vibImp;
+        L.velX += (Math.random() - 0.5) * vibImp * 0.5;
+        R.velY += (Math.random() - 0.5) * vibImp;
+        R.velX += (Math.random() - 0.5) * vibImp * 0.5;
+      }, i * 30);
+    }
+    playJiggle(0.3);
+  } else if (type === 'wave') {
+    // Slow deep oscillation
+    L.velY -= imp * 1.5;
+    R.velY -= imp * 1.5;
+    L.wavePhase = 0;
+    R.wavePhase = Math.PI;
+    playBoing(150, 0.25);
+  } else if (type === 'shake') {
+    // Random directional shake
+    for (let i = 0; i < 8; i++) {
+      setTimeout(() => {
+        const angle = Math.random() * Math.PI * 2;
+        const shakeImp = imp * 0.6;
+        L.velX += Math.cos(angle) * shakeImp;
+        L.velY += Math.sin(angle) * shakeImp;
+        R.velX += Math.cos(angle + Math.PI) * shakeImp;
+        R.velY += Math.sin(angle + Math.PI) * shakeImp;
+      }, i * 25);
+    }
+    playJiggle(0.35);
+  }
+}
+
 function handleTap(cx, cy) {
   ensureAudio();
   const now = Date.now();
   if (now - lastTap < 3000) document.getElementById('hint').style.opacity = '0';
   lastTap = now;
   excitement = Math.min(100, excitement + 30);
+  jiggleCycleTime = 0; // Reset decay timer
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const nx = (cx * dpr) / canvas.width;
   const ny = (cy * dpr) / canvas.height;
