@@ -7,60 +7,66 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#06060c;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#fff}
-canvas{display:block;width:100%;height:100%;cursor:crosshair}
-#ui{position:fixed;bottom:0;left:0;right:0;padding:10px;display:flex;flex-direction:column;gap:6px;pointer-events:none;z-index:10}
-#stats{background:rgba(10,10,20,0.75);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:10px 14px;font-size:11px;pointer-events:auto;transition:all 0.3s}
-#stats-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;cursor:pointer}
-#stats-header h3{font-size:11px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.5px}
-#stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 12px}
+canvas{display:block;width:100%;height:100%}
+#ui{position:fixed;bottom:0;left:0;right:0;padding:8px;display:flex;flex-direction:column;gap:5px;pointer-events:none;z-index:10}
+#stats{background:rgba(10,10,20,0.7);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:8px 12px;font-size:10px;pointer-events:auto}
+#stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px}
 .stat{display:flex;flex-direction:column;gap:1px}
-.stat-label{font-size:8px;text-transform:uppercase;letter-spacing:0.5px;color:rgba(255,255,255,0.35)}
-.stat-value{font-size:12px;font-weight:600;color:rgba(255,255,255,0.85);font-variant-numeric:tabular-nums}
+.stat-label{font-size:7px;text-transform:uppercase;letter-spacing:0.5px;color:rgba(255,255,255,0.35)}
+.stat-value{font-size:11px;font-weight:600;color:rgba(255,255,255,0.85);font-variant-numeric:tabular-nums}
 .stat-value.heart{color:#ff4466}
 .stat-value.boink{color:#ffaa33}
 .stat-value.stretch{color:#44ddaa}
-#jiggle-types{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;pointer-events:auto}
-.jiggle-btn{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.6);padding:6px 12px;border-radius:10px;font-size:11px;font-weight:500;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;gap:4px}
+#intensity-row{display:flex;align-items:center;gap:8px;background:rgba(10,10,20,0.7);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:6px 10px;pointer-events:auto}
+#intensity-label{font-size:10px;color:rgba(255,255,255,0.5);min-width:70px;white-space:nowrap}
+#intensity-slider{flex:1;height:28px;-webkit-appearance:none;appearance:none;background:transparent;outline:none}
+#intensity-slider::-webkit-slider-runnable-track{height:6px;background:rgba(255,255,255,0.1);border-radius:3px}
+#intensity-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:#648cff;margin-top:-8px;box-shadow:0 0 8px rgba(100,140,255,0.5)}
+#intensity-slider::-moz-range-track{height:6px;background:rgba(255,255,255,0.1);border-radius:3px;border:none}
+#intensity-slider::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#648cff;border:none;box-shadow:0 0 8px rgba(100,140,255,0.5)}
+#intensity-val{font-size:11px;font-weight:600;color:#648cff;min-width:28px;text-align:right}
+#jiggle-types{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;pointer-events:auto}
+.jiggle-btn{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);color:rgba(255,255,255,0.55);padding:5px 10px;border-radius:9px;font-size:10px;font-weight:500;cursor:pointer;transition:all 0.15s}
 .jiggle-btn:active{transform:scale(0.95)}
 .jiggle-btn.active{background:rgba(100,140,255,0.15);border-color:rgba(100,140,255,0.3);color:#99ccff}
-#controls{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;pointer-events:auto}
-.btn{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.6);padding:6px 12px;border-radius:10px;font-size:11px;font-weight:500;cursor:pointer;transition:all 0.15s}
+#controls{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;pointer-events:auto}
+.btn{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);color:rgba(255,255,255,0.55);padding:5px 10px;border-radius:9px;font-size:10px;font-weight:500;cursor:pointer;transition:all 0.15s}
 .btn:active{transform:scale(0.95)}
 .btn.active{background:rgba(100,140,255,0.15);border-color:rgba(100,140,255,0.3);color:#99ccff}
-#place-hint{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:rgba(100,140,255,0.12);border:1px solid rgba(100,140,255,0.25);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:10px 16px;border-radius:12px;font-size:12px;color:rgba(255,255,255,0.75);pointer-events:none;opacity:0;transition:opacity 0.3s;z-index:20;text-align:center}
+#hint{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:rgba(255,255,255,0.2);font-size:14px;pointer-events:none;transition:opacity 0.5s}
+#hint .sub{font-size:10px;margin-top:3px;opacity:0.5}
+#loading{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:rgba(255,255,255,0.4);font-size:12px;z-index:30}
+#place-hint{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:rgba(100,140,255,0.12);border:1px solid rgba(100,140,255,0.25);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:8px 14px;border-radius:10px;font-size:11px;color:rgba(255,255,255,0.75);pointer-events:none;opacity:0;transition:opacity 0.3s;z-index:20;text-align:center}
 #place-hint.visible{opacity:1}
-#place-hint .sub{font-size:10px;opacity:0.5;margin-top:3px}
-#hint{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:rgba(255,255,255,0.25);font-size:15px;pointer-events:none;transition:opacity 0.5s;text-shadow:0 2px 8px rgba(0,0,0,0.5)}
-#hint .sub{font-size:11px;margin-top:4px;opacity:0.5}
-#loading{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:rgba(255,255,255,0.4);font-size:13px}
+#place-hint .sub{font-size:9px;opacity:0.5;margin-top:2px}
 </style>
 </head>
 <body>
 
 <div id="loading">Loading…</div>
-<div id="hint">Tap to jiggle<div class="sub">Long-press to set zones</div></div>
+<div id="hint">Tap to jiggle<div class="sub">Long-press to set zones · Long-press eyes btn to place eyes</div></div>
 
 <canvas id="c"></canvas>
 <canvas id="eye-overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:5"></canvas>
 
-<div id="place-hint">
-  <div id="place-msg">Tap LEFT zone</div>
-  <div class="sub">2 taps to set · Long-press to reposition</div>
-</div>
+<div id="place-hint"><div id="place-msg">Tap position</div><div class="sub">2 taps to set</div></div>
 
 <div id="ui">
   <div id="stats">
-    <div id="stats-header">
-      <h3>BOING LAB</h3>
-    </div>
     <div id="stats-grid">
       <div class="stat"><span class="stat-label">Boinks</span><span class="stat-value boink" id="s-boinks">0</span></div>
       <div class="stat"><span class="stat-label">Jiggles</span><span class="stat-value" id="s-jiggles">0</span></div>
-      <div class="stat"><span class="stat-label">Heart</span><span class="stat-value heart" id="s-heart">68 bpm</span></div>
-      <div class="stat"><span class="stat-label">Bounce</span><span class="stat-value" id="s-hz">0.0 Hz</span></div>
+      <div class="stat"><span class="stat-label">Heart</span><span class="stat-value heart" id="s-heart">68</span></div>
+      <div class="stat"><span class="stat-label">Bounce</span><span class="stat-value" id="s-hz">0 Hz</span></div>
       <div class="stat"><span class="stat-label">Stretch</span><span class="stat-value stretch" id="s-stretch">0%</span></div>
       <div class="stat"><span class="stat-label">L / R</span><span class="stat-value" id="s-lr">0 / 0</span></div>
     </div>
+  </div>
+  
+  <div id="intensity-row">
+    <span id="intensity-label">🔥 Intensity</span>
+    <input type="range" id="intensity-slider" min="0" max="100" value="50">
+    <span id="intensity-val">50</span>
   </div>
   
   <div id="jiggle-types">
@@ -76,6 +82,7 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair}
     <button class="btn" data-theme="1">🩵</button>
     <button class="btn" data-theme="2">🍷</button>
     <button class="btn" id="btn-place">✦ Zones</button>
+    <button class="btn" id="btn-eyes">👁️ Eyes</button>
     <button class="btn" id="btn-file">📷</button>
   </div>
 </div>
@@ -85,21 +92,22 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair}
 <script>
 'use strict';
 
-// ═══════════════════════════════════════════
-//  Boing Lab — Realistic Physics
-// ═══════════════════════════════════════════
-
-// ──── DOM refs first (before anything else, to avoid TDZ issues) ────
+// ──── DOM refs (must be first, before anything async) ────
 const eyeCanvas = document.getElementById('eye-overlay');
 const eyeCtx = eyeCanvas.getContext('2d');
+const placeHint = document.getElementById('place-hint');
+const placeMsg = document.getElementById('place-msg');
 
-const GW = 120, GH = 200;
-const SUBSTEP = 0.0012;
-const K_BASE = 80;
-const DAMP = 2.5;
-const COUPLE_K = 18;
-const GRAVITY = 0.0006;
+// ──── Physics constants (realistic tissue) ────
+const GW = 100, GH = 180;
+const SUBSTEP = 0.001;
+const K_BASE = 60;        // Low stiffness = soft tissue
+const DAMP = 4.0;          // Higher damping = flesh, not rubber
+const COUPLE_K = 12;       // Weak coupling between regions
+const GRAVITY = 0.0003;    // Light gravity
+const WARP = 3.0;          // Conservative warp — flesh doesn't deform wildly
 
+// ──── State ────
 let excitement = 0;
 let boinksL = 0, boinksR = 0;
 let jigglesL = 0, jigglesR = 0;
@@ -109,21 +117,25 @@ let bounceTimes = [];
 let currentTheme = 0;
 let currentJiggleType = 'bounce';
 let lastGestureTime = 0;
-let nextGestureDelay = 2500 + Math.random() * 3500;
+let nextGestureDelay = 3000 + Math.random() * 4000;
 let imageLoaded = false;
 let imgAspect = 1;
+let intensity = 0.5;  // 0-1, default 50%
 
-// Placement
-let placing = false;
+// Placement modes
+let placing = false;      // zone placement
+let placingEyes = false;  // eye placement
 let placeStep = 0;
+let eyeStep = 0;
 let tmpL = null, tmpR = null;
+let tmpEL = null, tmpER = null;
 let longPressTimer = null;
-const LONG_PRESS_MS = 400;
+const LONG_PRESS_MS = 500;
 
-// Eye positions from image analysis (768x1365 photo)
+// Eye positions — will be set by user or defaults
 const eyePositions = {
-  left:  { x: 0.45, y: 0.21, width: 0.045, height: 0.015 },
-  right: { x: 0.56, y: 0.21, width: 0.045, height: 0.015 }
+  left:  { x: 0.45, y: 0.21, width: 0.04, height: 0.014 },
+  right: { x: 0.55, y: 0.21, width: 0.04, height: 0.014 }
 };
 
 let blinkState = {
@@ -131,6 +143,7 @@ let blinkState = {
   right: { open: 1.0, targetOpen: 1.0, nextBlink: 2200 + Math.random() * 3000 }
 };
 
+// ──── Spring (damped harmonic oscillator) ────
 class ChestSpring {
   constructor(uvX, uvY, radiusUV) {
     this.restX = uvX; this.restY = uvY;
@@ -142,6 +155,9 @@ class ChestSpring {
     this.mass = 1;
     this.prevVelY = 0;
     this.wavePhase = 0;
+    // Two-mode oscillator for realistic tissue feel
+    this.mode2VelY = 0;  // high-frequency wobble
+    this.mode2VelX = 0;
   }
   get dX() { return this.posX - this.restX; }
   get dY() { return this.posY - this.restY; }
@@ -151,7 +167,6 @@ class ChestSpring {
 
 let L, R;
 function initSprings() {
-  // Chest positions estimated from photo (around y=0.42 in UV space)
   L = new ChestSpring(0.40, 0.42, 0.10);
   R = new ChestSpring(0.60, 0.42, 0.10);
 }
@@ -162,40 +177,8 @@ const canvas = document.getElementById('c');
 const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' });
 if (!gl) { alert('WebGL required'); throw 0; }
 
-const VSRC = `
-attribute vec2 a_pos;
-attribute vec2 a_uv;
-varying vec2 v_uv;
-void main(){
-  v_uv = a_uv;
-  gl_Position = vec4(a_pos * 2.0 - 1.0, 0.0, 1.0);
-  gl_Position.y *= -1.0;
-}`;
-
-const FSRC = `
-precision highp float;
-varying vec2 v_uv;
-uniform sampler2D u_tex;
-uniform int u_theme;
-
-void main(){
-  vec4 c = texture2D(u_tex, v_uv);
-  
-  if(u_theme > 0){
-    float isOutfit = step(0.55, c.r) * step(c.g, 0.48) * step(c.b, 0.32) * step(c.r - c.b, 0.20) * step(c.r - c.g, 0.05);
-    float isOutfit2 = step(0.58, c.r) * step(c.g, 0.40) * step(0.12, c.g) * step(c.b, 0.28) * step(c.r - c.b, 0.28);
-    float iso = max(isOutfit, isOutfit2);
-    if(u_theme == 1){
-      vec3 teal = vec3(0.10, 0.52, 0.58);
-      c.rgb = mix(c.rgb, teal, iso * 0.88);
-    } else if(u_theme == 2){
-      vec3 burg = vec3(0.42, 0.08, 0.16);
-      c.rgb = mix(c.rgb, burg, iso * 0.88);
-    }
-  }
-  
-  gl_FragColor = c;
-}`;
+const VSRC = `attribute vec2 a_pos;attribute vec2 a_uv;varying vec2 v_uv;void main(){v_uv=a_uv;gl_Position=vec4(a_pos*2.0-1.0,0.0,1.0);gl_Position.y*=-1.0;}`;
+const FSRC = `precision highp float;varying vec2 v_uv;uniform sampler2D u_tex;uniform int u_theme;void main(){vec4 c=texture2D(u_tex,v_uv);if(u_theme>0){float io=step(0.55,c.r)*step(c.g,0.48)*step(c.b,0.32)*step(c.r-c.b,0.20)*step(c.r-c.g,0.05);float io2=step(0.58,c.r)*step(c.g,0.40)*step(0.12,c.g)*step(c.b,0.28)*step(c.r-c.b,0.28);float iso=max(io,io2);if(u_theme==1)c.rgb=mix(c.rgb,vec3(0.10,0.52,0.58),iso*0.88);else if(u_theme==2)c.rgb=mix(c.rgb,vec3(0.42,0.08,0.16),iso*0.88);}gl_FragColor=c;}`;
 
 function mkShader(src, type) {
   const s = gl.createShader(type);
@@ -263,24 +246,13 @@ function onImageLoad(img) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
   imageLoaded = true;
   document.getElementById('loading').style.display = 'none';
-  setTimeout(() => { document.getElementById('hint').style.opacity = '0'; }, 4000);
+  setTimeout(() => { const h = document.getElementById('hint'); if (h) h.style.opacity = '0'; }, 5000);
 }
+
 function loadImage(src) {
-  console.log('Loading image from:', src.substring(0, 50) + '...');
   const img = new Image();
-  img.onload = () => {
-    console.log('Image loaded successfully:', img.width, 'x', img.height);
-    try {
-      onImageLoad(img);
-    } catch(e) {
-      console.error('Image load error:', e);
-      document.getElementById('loading').textContent = 'Error: ' + e.message;
-    }
-  };
-  img.onerror = (e) => {
-    console.error('Image failed to load:', src);
-    document.getElementById('loading').textContent = 'Failed to load image';
-  };
+  img.onload = () => { try { onImageLoad(img); } catch(e) { document.getElementById('loading').textContent = 'Error: ' + e.message; } };
+  img.onerror = () => { document.getElementById('loading').textContent = 'Failed — tap 📷 to load'; };
   img.src = src;
 }
 
@@ -294,97 +266,79 @@ document.getElementById('file-input').addEventListener('change', e => {
 });
 document.getElementById('btn-file').addEventListener('click', () => document.getElementById('file-input').click());
 
+// ──── Canvas sizing ────
 function resizeCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = window.innerWidth * dpr;
   canvas.height = window.innerHeight * dpr;
   canvas.style.width = window.innerWidth + 'px';
   canvas.style.height = window.innerHeight + 'px';
-  gl.viewport(0, 0, canvas.width, canvas.height);
-  resizeEyeCanvas();
+  eyeCanvas.width = canvas.width;
+  eyeCanvas.height = canvas.height;
+  eyeCanvas.style.width = window.innerWidth + 'px';
+  eyeCanvas.style.height = window.innerHeight + 'px';
 }
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
-// ──── Eye Blinking ────
+// ──── Intensity slider ────
+const slider = document.getElementById('intensity-slider');
+const sliderVal = document.getElementById('intensity-val');
+slider.addEventListener('input', () => {
+  intensity = parseInt(slider.value) / 100;
+  sliderVal.textContent = slider.value;
+});
 
-function resizeEyeCanvas() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  eyeCanvas.width = window.innerWidth * dpr;
-  eyeCanvas.height = window.innerHeight * dpr;
-  eyeCanvas.style.width = window.innerWidth + 'px';
-  eyeCanvas.style.height = window.innerHeight + 'px';
-}
-
+// ──── Eye blinking & rendering ────
 function updateBlinks(dt) {
   for (const side in blinkState) {
     const blink = blinkState[side];
     blink.nextBlink -= dt * 1000;
-    
     if (blink.nextBlink <= 0 && blink.open > 0.9) {
       blink.targetOpen = 0.0;
-      blink.nextBlink = 2500 + Math.random() * 4000;
-      // Asymmetric: other eye blinks within 0-100ms
+      blink.nextBlink = 2800 + Math.random() * 4500;
       const other = side === 'left' ? 'right' : 'left';
-      setTimeout(() => {
-        if (blinkState[other].open > 0.9) {
-          blinkState[other].targetOpen = 0.0;
-        }
-      }, Math.random() * 80);
+      setTimeout(() => { if (blinkState[other].open > 0.9) blinkState[other].targetOpen = 0.0; }, Math.random() * 80);
     }
-    
     const closing = blink.targetOpen < blink.open;
     const blinkSpeed = closing ? 10.0 : 3.5;
     blink.open += (blink.targetOpen - blink.open) * blinkSpeed * dt;
-    
-    if (blink.open < 0.03 && blink.targetOpen === 0.0) {
-      blink.targetOpen = 1.0;
-    }
+    if (blink.open < 0.03 && blink.targetOpen === 0.0) blink.targetOpen = 1.0;
   }
 }
 
 function drawEye(ctx, x, y, w, h, openness) {
   ctx.save();
   ctx.translate(x, y);
-  
   const isClosed = openness < 0.12;
   const eyeH = h * (0.12 + openness * 0.88);
   
-  // Eye socket shadow
+  // Socket shadow
   ctx.fillStyle = 'rgba(110, 70, 45, 0.10)';
   ctx.beginPath();
   ctx.ellipse(0, 0, w * 0.6, h * 0.65, 0, 0, Math.PI * 2);
   ctx.fill();
   
   if (!isClosed) {
-    // Eye white
     ctx.fillStyle = '#efe9e0';
     ctx.beginPath();
     ctx.ellipse(0, 0, w/2, eyeH/2, 0, 0, Math.PI * 2);
     ctx.fill();
-    
-    // Iris
     const irisAlpha = Math.min(1, openness / 0.4);
     const irisSize = eyeH * 0.5;
     ctx.fillStyle = `rgba(60, 35, 20, ${irisAlpha * 0.88})`;
     ctx.beginPath();
     ctx.arc(0, 0, irisSize/2, 0, Math.PI * 2);
     ctx.fill();
-    
-    // Pupil
     ctx.fillStyle = `rgba(10, 5, 2, ${irisAlpha})`;
     ctx.beginPath();
     ctx.arc(0, 0, irisSize/4, 0, Math.PI * 2);
     ctx.fill();
-    
-    // Catch light
     ctx.fillStyle = `rgba(255, 255, 255, ${irisAlpha * 0.28})`;
     ctx.beginPath();
     ctx.arc(-irisSize/5, -irisSize/6, irisSize/7, 0, Math.PI * 2);
     ctx.fill();
   }
-  
-  // Upper eyelid crease
   if (openness > 0.05) {
     ctx.strokeStyle = `rgba(95, 60, 38, ${0.22 * openness})`;
     ctx.lineWidth = Math.max(0.7, h * 0.07);
@@ -392,12 +346,9 @@ function drawEye(ctx, x, y, w, h, openness) {
     ctx.ellipse(0, -eyeH * 0.05, w/2 + 1, eyeH/2 + 1, 0, Math.PI * 0.97, Math.PI * 2.03);
     ctx.stroke();
   }
-  
-  // Eyelid skin when blinking
   if (openness < 0.88) {
     const cover = 1.0 - openness;
     const skinColor = 'rgba(185, 145, 110, 0.92)';
-    
     const upperDrop = h * cover * 0.52;
     ctx.fillStyle = skinColor;
     ctx.beginPath();
@@ -407,7 +358,6 @@ function drawEye(ctx, x, y, w, h, openness) {
     ctx.quadraticCurveTo(0, -h * 0.45 + upperDrop + h * 0.12, -w/2 - 2, -h * 0.45 + upperDrop);
     ctx.closePath();
     ctx.fill();
-    
     const lowerRise = h * cover * 0.22;
     ctx.beginPath();
     ctx.moveTo(-w/2 - 2, h * 0.45);
@@ -417,91 +367,56 @@ function drawEye(ctx, x, y, w, h, openness) {
     ctx.closePath();
     ctx.fill();
   }
-  
   ctx.restore();
 }
 
 function renderBlinks() {
   if (!imageLoaded) return;
-  
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const cw = eyeCanvas.width;
-  const ch = eyeCanvas.height;
-  
+  const cw = eyeCanvas.width, ch = eyeCanvas.height;
   eyeCtx.clearRect(0, 0, cw, ch);
-  
   const imgW = ch * imgAspect;
-  const imgH = ch;
   const offsetX = (cw - imgW) / 2;
-  const offsetY = 0;
-  
   for (const side in eyePositions) {
     const pos = eyePositions[side];
-    const x = offsetX + pos.x * imgW;
-    const y = offsetY + pos.y * imgH;
-    const w = pos.width * imgW;
-    const h = pos.height * imgH;
-    const openness = blinkState[side].open;
-    
-    drawEye(eyeCtx, x, y, w, h, openness);
+    drawEye(eyeCtx, offsetX + pos.x * imgW, pos.y * ch, pos.width * imgW, pos.height * ch, blinkState[side].open);
   }
 }
 
 // ──── Audio ────
 let audioCtx = null;
 function ensureAudio() {
-  if (!audioCtx) {
-    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
-  }
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} }
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 }
-
 function playBoing(freq, vol) {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   osc.type = 'sine';
-  osc.frequency.setValueAtTime(freq * 1.6, t);
+  osc.frequency.setValueAtTime(freq * 1.4, t);
   osc.frequency.exponentialRampToValueAtTime(freq * 0.4, t + 0.25);
   gain.gain.setValueAtTime(vol, t);
-  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
   osc.connect(gain).connect(audioCtx.destination);
-  osc.start(t); osc.stop(t + 0.3);
+  osc.start(t); osc.stop(t + 0.25);
 }
-
 function playJiggle(vol) {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   osc.type = 'triangle';
-  osc.frequency.setValueAtTime(180 + Math.random() * 80, t);
-  gain.gain.setValueAtTime(vol * 0.3, t);
+  osc.frequency.setValueAtTime(160 + Math.random() * 60, t);
+  gain.gain.setValueAtTime(vol * 0.25, t);
   gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
   osc.connect(gain).connect(audioCtx.destination);
   osc.start(t); osc.stop(t + 0.08);
 }
 
-// ──── Placement ────
-const placeHint = document.getElementById('place-hint');
-const placeMsg = document.getElementById('place-msg');
-
-function showPlacement() {
-  placing = true;
-  placeStep = 0;
-  tmpL = null; tmpR = null;
-  placeHint.classList.add('visible');
-  placeMsg.textContent = 'Tap LEFT zone';
-  setTimeout(() => { if (placing && placeStep === 0) placeHint.classList.remove('visible'); }, 4000);
-}
-
-function hidePlacement() {
-  placing = false;
-  placeStep = 0;
-  tmpL = null; tmpR = null;
-  placeHint.classList.remove('visible');
-}
+// ──── Placement helpers ────
+function showHint(msg) { placeMsg.textContent = msg; placeHint.classList.add('visible'); setTimeout(() => { if ((!placing && !placingEyes) || (placing && placeStep===0) || (placingEyes && eyeStep===0)) placeHint.classList.remove('visible'); }, 4000); }
+function hideHints() { placing = false; placingEyes = false; placeStep = 0; eyeStep = 0; tmpL = null; tmpR = null; tmpEL = null; tmpER = null; placeHint.classList.remove('visible'); }
 
 function screenToUV(sx, sy) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -510,161 +425,103 @@ function screenToUV(sx, sy) {
   return { u: Math.max(0.05, Math.min(0.95, nx)), v: Math.max(0.05, Math.min(0.95, ny)) };
 }
 
-function commitPlacement(luv, ruv) {
-  const oldVL = { x: L.velX, y: L.velY };
-  const oldVR = { x: R.velX, y: R.velY };
-  L.restX = luv.u; L.restY = luv.v;
-  L.posX = luv.u; L.posY = luv.v;
-  L.velX = oldVL.x; L.velY = oldVL.y;
-  R.restX = ruv.u; R.restY = ruv.v;
-  R.posX = ruv.u; R.posY = ruv.v;
-  R.velX = oldVR.x; R.velY = oldVR.y;
-  L.stiffness = K_BASE / Math.pow(L.radius, 1.3);
-  R.stiffness = K_BASE / Math.pow(R.radius, 1.3);
-  hidePlacement();
+function commitZones(luv, ruv) {
+  const oldVL = { x: L.velX, y: L.velY }, oldVR = { x: R.velX, y: R.velY };
+  L.restX = luv.u; L.restY = luv.v; L.posX = luv.u; L.posY = luv.v; L.velX = oldVL.x; L.velY = oldVL.y;
+  R.restX = ruv.u; R.restY = ruv.v; R.posX = ruv.u; R.posY = ruv.v; R.velX = oldVR.x; R.velY = oldVR.y;
+  L.stiffness = K_BASE / Math.pow(L.radius, 1.3); R.stiffness = K_BASE / Math.pow(R.radius, 1.3);
+  hideHints();
+}
+
+function commitEyes(eluv, eruv) {
+  eyePositions.left.x = eluv.u; eyePositions.left.y = eluv.v;
+  eyePositions.right.x = eruv.u; eyePositions.right.y = eruv.v;
+  hideHints();
 }
 
 // ──── Interaction ────
-let touchStartX = 0, touchStartY = 0;
-let touchStartTime = 0;
-let isLongPress = false;
-let lastTapTime = 0;
-let touchMoveDist = 0;
+let touchStartX = 0, touchStartY = 0, touchStartTime = 0, isLongPress = false, lastTapTime = 0, touchMoveDist = 0;
 
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
-  touchStartX = e.clientX;
-  touchStartY = e.clientY;
-  touchStartTime = Date.now();
-  touchMoveDist = 0;
-  isLongPress = false;
-  longPressTimer = setTimeout(() => {
-    isLongPress = true;
-    if (!placing) showPlacement();
-  }, LONG_PRESS_MS);
+  touchStartX = e.clientX; touchStartY = e.clientY;
+  touchStartTime = Date.now(); touchMoveDist = 0; isLongPress = false;
+  longPressTimer = setTimeout(() => { isLongPress = true; if (!placing && !placingEyes) showHint('Tap LEFT zone'); }, LONG_PRESS_MS);
 });
-
-canvas.addEventListener('pointermove', e => {
-  if (touchStartTime) {
-    const dx = e.clientX - touchStartX;
-    const dy = e.clientY - touchStartY;
-    touchMoveDist += Math.hypot(dx, dy);
-  }
-});
-
+canvas.addEventListener('pointermove', e => { if (touchStartTime) touchMoveDist += Math.hypot(e.clientX - touchStartX, e.clientY - touchStartY); });
 canvas.addEventListener('pointerup', e => {
   clearTimeout(longPressTimer);
   const elapsed = Date.now() - touchStartTime;
   const now = Date.now();
   const timeSinceLastTap = now - lastTapTime;
-  
-  if (isLongPress) {
-    if (!placing) {
-      currentJiggleType = 'wave';
-      applyJiggle(touchStartX, touchStartY, 'wave');
-    }
-    return;
-  }
-  
+  if (isLongPress) { if (!placing && !placingEyes) { placing = true; placeStep = 0; tmpL = null; tmpR = null; showHint('Tap LEFT zone'); } return; }
   if (placing) {
     const uv = screenToUV(touchStartX, touchStartY);
-    if (placeStep === 0) {
-      tmpL = uv;
-      placeStep = 1;
-      placeMsg.textContent = 'Tap RIGHT zone';
-      placeHint.classList.add('visible');
-    } else if (placeStep === 1) {
-      tmpR = uv;
-      placeStep = 2;
-      commitPlacement(tmpL, tmpR);
-    }
+    if (placeStep === 0) { tmpL = uv; placeStep = 1; showHint('Tap RIGHT zone'); }
+    else if (placeStep === 1) { tmpR = uv; placeStep = 2; commitZones(tmpL, tmpR); }
     return;
   }
-  
-  // Apply jiggle based on type
-  if (touchMoveDist > 25) {
-    currentJiggleType = 'shake';
-  } else if (timeSinceLastTap < 250) {
-    currentJiggleType = 'vibrate';
-  } else {
-    currentJiggleType = 'bounce';
+  if (placingEyes) {
+    const uv = screenToUV(touchStartX, touchStartY);
+    if (eyeStep === 0) { tmpEL = uv; eyeStep = 1; showHint('Tap RIGHT eye'); }
+    else if (eyeStep === 1) { tmpER = uv; eyeStep = 2; commitEyes(tmpEL, tmpER); }
+    return;
   }
-  
+  // Apply jiggle
+  if (touchMoveDist > 25) currentJiggleType = 'shake';
+  else if (timeSinceLastTap < 250) currentJiggleType = 'vibrate';
+  else currentJiggleType = document.querySelector('.jiggle-btn.active')?.dataset.type || 'bounce';
   applyJiggle(touchStartX, touchStartY, currentJiggleType);
   lastTapTime = now;
 });
 
-document.getElementById('btn-place').addEventListener('click', () => {
-  if (placing) hidePlacement();
-  else showPlacement();
-});
+document.getElementById('btn-place').addEventListener('click', () => { if (placing) hideHints(); else { placing = true; placingEyes = false; placeStep = 0; tmpL = null; tmpR = null; showHint('Tap LEFT zone'); } });
+document.getElementById('btn-eyes').addEventListener('click', () => { if (placingEyes) hideHints(); else { placingEyes = true; placing = false; eyeStep = 0; tmpEL = null; tmpER = null; showHint('Tap LEFT eye'); } });
 
-// ──── Jiggle Types ────
+// ──── Jiggle types (realistic, scaled by intensity) ────
 function applyJiggle(cx, cy, type) {
   ensureAudio();
   const now = Date.now();
-  if (now - lastTapTime < 3000) document.getElementById('hint').style.opacity = '0';
+  if (now - lastTapTime < 3000) { const h = document.getElementById('hint'); if (h) h.style.opacity = '0'; }
   lastTapTime = now;
-  excitement = Math.min(100, excitement + 25);
-  
+  excitement = Math.min(100, excitement + 20 * intensity);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const nx = (cx * dpr) / canvas.width;
-  const ny = (cy * dpr) / canvas.height;
+  const nx = (cx * dpr) / canvas.width, ny = (cy * dpr) / canvas.height;
   const dL = Math.hypot(nx - L.restX, ny - L.restY);
   const dR = Math.hypot(nx - R.restX, ny - R.restY);
-  const imp = 1.4 + 0.5 * excitement / 100;
+  // Intensity scales impulse: at 0 = 0.2 (gentle), at 1 = 1.0 (strong)
+  const imp = (0.2 + 0.8 * intensity);
   
   if (type === 'bounce') {
-    // Normal spring bounce
-    if (dL < dR) { L.velY -= imp * 1.8; L.velX += (nx - L.restX) * imp * 0.6; R.velY -= imp * 0.4; }
-    else { R.velY -= imp * 1.8; R.velX += (nx - R.restX) * imp * 0.6; L.velY -= imp * 0.4; }
-    playBoing(280, 0.18);
+    if (dL < dR) { L.velY -= imp * 0.8; L.velX += (nx - L.restX) * imp * 0.3; R.velY -= imp * 0.2; }
+    else { R.velY -= imp * 0.8; R.velX += (nx - R.restX) * imp * 0.3; L.velY -= imp * 0.2; }
+    playBoing(220, 0.12 * intensity);
   } else if (type === 'vibrate') {
-    // Rapid micro-vibrations
-    const vibImp = imp * 0.35;
-    for (let i = 0; i < 7; i++) {
-      setTimeout(() => {
-        L.velY += (Math.random() - 0.5) * vibImp;
-        L.velX += (Math.random() - 0.5) * vibImp * 0.4;
-        R.velY += (Math.random() - 0.5) * vibImp;
-        R.velX += (Math.random() - 0.5) * vibImp * 0.4;
-      }, i * 25);
-    }
-    playJiggle(0.28);
+    const vibImp = imp * 0.15;
+    for (let i = 0; i < 5; i++) setTimeout(() => {
+      L.velY += (Math.random() - 0.5) * vibImp; L.velX += (Math.random() - 0.5) * vibImp * 0.3;
+      R.velY += (Math.random() - 0.5) * vibImp; R.velX += (Math.random() - 0.5) * vibImp * 0.3;
+    }, i * 35);
+    playJiggle(0.2 * intensity);
   } else if (type === 'wave') {
-    // Slow deep oscillation
-    L.velY -= imp * 1.4;
-    R.velY -= imp * 1.4;
-    L.wavePhase = 0;
-    R.wavePhase = Math.PI;
-    playBoing(140, 0.22);
+    L.velY -= imp * 0.6; R.velY -= imp * 0.6;
+    L.wavePhase = 0; R.wavePhase = Math.PI;
+    playBoing(120, 0.15 * intensity);
   } else if (type === 'ripple') {
-    // Outward ripple from tap point
-    const rippleImp = imp * 0.8;
-    L.velY -= rippleImp * (1 - dL * 2);
-    R.velY -= rippleImp * (1 - dR * 2);
-    L.velX += (nx - L.restX) * rippleImp * 0.5;
-    R.velX += (nx - R.restX) * rippleImp * 0.5;
-    playJiggle(0.25);
+    const rImp = imp * 0.5;
+    L.velY -= rImp * Math.max(0, 1 - dL * 3); R.velY -= rImp * Math.max(0, 1 - dR * 3);
+    L.velX += (nx - L.restX) * rImp * 0.3; R.velX += (nx - R.restX) * rImp * 0.3;
+    playJiggle(0.18 * intensity);
   } else if (type === 'shake') {
-    // Random directional shake
-    for (let i = 0; i < 9; i++) {
-      setTimeout(() => {
-        const angle = Math.random() * Math.PI * 2;
-        const shakeImp = imp * 0.55;
-        L.velX += Math.cos(angle) * shakeImp;
-        L.velY += Math.sin(angle) * shakeImp;
-        R.velX += Math.cos(angle + Math.PI) * shakeImp;
-        R.velY += Math.sin(angle + Math.PI) * shakeImp;
-      }, i * 22);
-    }
-    playJiggle(0.32);
+    for (let i = 0; i < 6; i++) setTimeout(() => {
+      const angle = Math.random() * Math.PI * 2;
+      const shakeImp = imp * 0.25;
+      L.velX += Math.cos(angle) * shakeImp; L.velY += Math.sin(angle) * shakeImp;
+      R.velX += Math.cos(angle + Math.PI) * shakeImp; R.velY += Math.sin(angle + Math.PI) * shakeImp;
+    }, i * 30);
+    playJiggle(0.22 * intensity);
   }
-  
-  // Update button states
-  document.querySelectorAll('.jiggle-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.type === type);
-  });
+  document.querySelectorAll('.jiggle-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.type === type));
 }
 
 document.querySelectorAll('.jiggle-btn').forEach(btn => {
@@ -675,30 +532,36 @@ document.querySelectorAll('.jiggle-btn').forEach(btn => {
   });
 });
 
-// ──── Physics ────
+// ──── Physics (realistic tissue) ────
 function stepPhysics(dt, axL, ayL, axR, ayR) {
   for (const sp of [L, R]) {
+    // Primary mode: slow bounce (~3 Hz) — low stiffness
     let fx = sp.stiffness * (sp.restX - sp.posX) - sp.damping * sp.velX;
     let fy = sp.stiffness * (sp.restY - sp.posY) - sp.damping * sp.velY + GRAVITY;
     
-    // Wave mode: slow oscillation
-    if (currentJiggleType === 'wave') {
-      sp.wavePhase += dt * 2.5;
-      const waveForce = Math.sin(sp.wavePhase) * 0.6;
-      fy += waveForce * 40;
-    }
+    // Secondary mode: fast wobble (~8 Hz) — higher stiffness, higher damping
+    const k2 = sp.stiffness * 6;
+    const d2 = sp.damping * 2.5;
+    let fx2 = k2 * (0 - sp.mode2VelX) - d2 * sp.mode2VelX;
+    let fy2 = k2 * (0 - sp.mode2VelY) - d2 * sp.mode2VelY;
     
-    // Vibrate mode: higher damping
-    if (currentJiggleType === 'vibrate') {
-      fx -= sp.velX * 1.8;
-      fy -= sp.velY * 1.8;
+    if (currentJiggleType === 'wave') {
+      sp.wavePhase += dt * 2.0;
+      const waveForce = Math.sin(sp.wavePhase) * 0.4;
+      fy += waveForce * 30;
     }
+    if (currentJiggleType === 'vibrate') { fx -= sp.velX * 1.5; fy -= sp.velY * 1.5; }
     
     sp.velX += (fx / sp.mass + (sp === L ? axL : axR)) * dt;
     sp.velY += (fy / sp.mass + (sp === L ? ayL : ayR)) * dt;
     sp.posX += sp.velX * dt;
     sp.posY += sp.velY * dt;
+    
+    // Mode 2: wobble decays independently
+    sp.mode2VelX += fx2 * dt;
+    sp.mode2VelY += fy2 * dt;
   }
+  // Coupling
   const dx = R.posX - L.posX, dy = R.posY - L.posY;
   const dist = Math.hypot(dx, dy) || 1e-6;
   const restDist = Math.hypot(R.restX - L.restX, R.restY - L.restY);
@@ -710,7 +573,6 @@ function stepPhysics(dt, axL, ayL, axR, ayR) {
 }
 
 function warpMesh() {
-  const WARP = 9.0;
   for (let j = 0; j < GH; j++) {
     for (let i = 0; i < GW; i++) {
       const k = j * GW + i;
@@ -719,18 +581,21 @@ function warpMesh() {
       for (const sp of [L, R]) {
         const ddx = u - sp.restX, ddy = v - sp.restY;
         const dist = Math.hypot(ddx, ddy);
-        if (dist < sp.radius * 1.6) {
-          const t = Math.min(1, dist / (sp.radius * 1.6));
-          const f = t * t * (3 - 2 * t); // smoothstep
-          const fSmooth = 1 - f;
-          const vertT = (v - (sp.restY - sp.radius * 0.9)) / (sp.radius * 2.0);
+        if (dist < sp.radius * 1.5) {
+          const t = Math.min(1, dist / (sp.radius * 1.5));
+          const fSmooth = 1 - t * t * (3 - 2 * t);
+          const vertT = (v - (sp.restY - sp.radius * 0.8)) / (sp.radius * 1.8);
           const vb = 0.05 + 0.95 * Math.max(0, Math.min(1, vertT));
-          dx += sp.dX * WARP * fSmooth * vb;
-          dy += sp.dY * WARP * fSmooth * vb;
-          const stretch = sp.dY * WARP * fSmooth * vb;
-          const squish = Math.abs(stretch) * 0.28;
+          // Combine both modes for realistic tissue feel
+          const totalDx = sp.dX + sp.mode2VelX * 0.15;
+          const totalDy = sp.dY + sp.mode2VelY * 0.15;
+          dx += totalDx * WARP * fSmooth * vb;
+          dy += totalDy * WARP * fSmooth * vb;
+          // Volume-preserving squash & stretch
+          const stretch = totalDy * WARP * fSmooth * vb;
+          const squish = Math.abs(stretch) * 0.2;
           if (stretch < 0) dx -= Math.sign(ddx || 0.001) * squish * Math.abs(ddx) / sp.radius;
-          else dx += Math.sign(ddx || 0.001) * squish * 0.5 * Math.abs(ddx) / sp.radius;
+          else dx += Math.sign(ddx || 0.001) * squish * 0.4 * Math.abs(ddx) / sp.radius;
         }
       }
       positions[k*2] = u + dx;
@@ -749,17 +614,18 @@ function idleAccel(time, dt) {
   const br = breathRate();
   const omegaB = 2 * Math.PI * br / 60;
   breathPhase += omegaB * dt;
-  const ba1 = 0.035 + 0.07 * excitement / 100;
-  const ba2 = 0.012 + 0.018 * excitement / 100;
-  const ay = -(ba1 * Math.sin(breathPhase) + ba2 * Math.sin(breathPhase * 2.3)) * omegaB * omegaB * 0.008;
-  swayPhase += 2 * Math.PI * 0.06 * dt;
-  const ax = -0.010 * Math.pow(2 * Math.PI * 0.06, 2) * Math.sin(swayPhase) * 0.008;
+  // Two-frequency breathing
+  const ba1 = 0.02 + 0.04 * intensity;
+  const ba2 = 0.008 + 0.012 * intensity;
+  const ay = -(ba1 * Math.sin(breathPhase) + ba2 * Math.sin(breathPhase * 2.3)) * omegaB * omegaB * 0.005;
+  swayPhase += 2 * Math.PI * 0.05 * dt;
+  const ax = -0.008 * Math.pow(2 * Math.PI * 0.05, 2) * Math.sin(swayPhase) * 0.005;
   return { lx: ax, ly: ay, rx: ax, ry: ay };
 }
 
 function doGesture(side) {
-  const imp = 1.3 + 0.6 * excitement / 100;
-  const jx = (Math.random() - 0.5) * 0.25;
+  const imp = 0.4 + 0.4 * intensity;
+  const jx = (Math.random() - 0.5) * 0.15;
   if (side === 'left' || side === 'both') { L.velY -= imp; L.velX += jx * imp; }
   if (side === 'right' || side === 'both') { R.velY -= imp; R.velX -= jx * imp; }
 }
@@ -768,7 +634,7 @@ function maybeGesture(timeMs) {
   if (timeMs - lastGestureTime > nextGestureDelay) {
     doGesture(Math.random() < 0.5 ? 'left' : 'right');
     lastGestureTime = timeMs;
-    nextGestureDelay = 2000 + Math.random() * 3500;
+    nextGestureDelay = 3500 + Math.random() * 4500;
   }
 }
 
@@ -777,15 +643,15 @@ function updateBoinks(timeMs) {
     const sY = Math.sign(sp.velY), pY = Math.sign(sp.prevVelY);
     if (sY && pY && sY !== pY) {
       const m = sp.dMag;
-      if (m > 0.003) {
+      if (m > 0.002) {
         if (sp === L) boinksL++; else boinksR++;
         bounceTimes.push(timeMs);
         currentCombo++;
         if (currentCombo > bestCombo) bestCombo = currentCombo;
-        playBoing(Math.min(200 + sp.speed * 900, 700), Math.min(0.18, m * 3.5));
-      } else if (m > 0.001) {
+        playBoing(Math.min(180 + sp.speed * 700, 600), Math.min(0.12, m * 2.5) * intensity);
+      } else if (m > 0.0008) {
         if (sp === L) jigglesL++; else jigglesR++;
-        playJiggle(m * 5);
+        playJiggle(m * 4 * intensity);
       } else { currentCombo = Math.max(0, currentCombo - 1); }
     }
     sp.prevVelY = sp.velY;
@@ -793,8 +659,8 @@ function updateBoinks(timeMs) {
 }
 
 function updateStats(timeMs) {
-  excitement = Math.max(0, excitement - 1.8 * SUBSTEP * 1000);
-  const hr = heartRate(), br = breathRate();
+  excitement = Math.max(0, excitement - 1.2 * SUBSTEP * 1000);
+  const hr = heartRate();
   const cutoff = timeMs - 2000;
   bounceTimes = bounceTimes.filter(t => t > cutoff);
   let bHz = 0;
@@ -804,12 +670,11 @@ function updateStats(timeMs) {
   }
   const maxD = Math.max(L.dMag, R.dMag);
   if (maxD > peakStretch) peakStretch = maxD;
-  peakStretch *= 0.996;
-  
+  peakStretch *= 0.997;
   document.getElementById('s-boinks').textContent = boinksL + boinksR;
   document.getElementById('s-jiggles').textContent = jigglesL + jigglesR;
-  document.getElementById('s-heart').textContent = Math.round(hr) + ' bpm';
-  document.getElementById('s-hz').textContent = bHz.toFixed(1) + ' Hz';
+  document.getElementById('s-heart').textContent = Math.round(hr);
+  document.getElementById('s-hz').textContent = bHz.toFixed(1);
   document.getElementById('s-stretch').textContent = (peakStretch * 100).toFixed(1) + '%';
   document.getElementById('s-lr').textContent = boinksL + ' / ' + boinksR;
 }
