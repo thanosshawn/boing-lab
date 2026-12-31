@@ -89,6 +89,10 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair}
 //  Boing Lab — Realistic Physics
 // ═══════════════════════════════════════════
 
+// ──── DOM refs first (before anything else, to avoid TDZ issues) ────
+const eyeCanvas = document.getElementById('eye-overlay');
+const eyeCtx = eyeCanvas.getContext('2d');
+
 const GW = 120, GH = 200;
 const SUBSTEP = 0.0012;
 const K_BASE = 80;
@@ -303,8 +307,6 @@ window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
 // ──── Eye Blinking ────
-const eyeCanvas = document.getElementById('eye-overlay');
-const eyeCtx = eyeCanvas.getContext('2d');
 
 function resizeEyeCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
