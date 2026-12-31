@@ -42,6 +42,7 @@ canvas{display:block;width:100%;height:100%;cursor:crosshair}
 <div id="hint">Tap anywhere to boing<div class="sub">jiggle the chest</div></div>
 
 <canvas id="c"></canvas>
+<canvas id="eye-overlay" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:5"></canvas>
 
 <div id="place-hint">
   <div id="place-msg">Tap LEFT zone</div>
@@ -195,12 +196,6 @@ void main(){
   
   vec3 coolRim = vec3(0.4, 0.6, 1.0);
   c.rgb += coolRim * glowVal * 0.15;
-  
-  if(u_excite > 0.5){
-    float ring = abs(length(v_uv - u_spL) - 0.12) * abs(length(v_uv - u_spR) - 0.12);
-    float pulse = sin(u_time * 3.0) * 0.5 + 0.5;
-    c.rgb += vec3(1.0, 0.9, 0.7) * smoothstep(0.02, 0.0, ring) * pulse * 0.1 * u_excite;
-  }
   
   if(u_theme > 0){
     float isOutfit = step(0.55, c.r) * step(c.g, 0.48) * step(c.b, 0.32) * step(c.r - c.b, 0.20) * step(c.r - c.g, 0.05);
@@ -362,6 +357,125 @@ function playJiggle(vol) {
   osc.connect(gain).connect(audioCtx.destination);
   osc.start(t); osc.stop(t + 0.1);
 }
+
+// ──── Eye Blinking System ────
+const eyeCanvas = document.getElementById('eye-overlay');
+const eyeCtx = eyeCanvas.getContext('2d');
+
+// Eye positions (relative to image, will be scaled to canvas)
+const eyePositions = {
+  left: { x: 0.42, y: 0.28, width: 0.06, height: 0.025 },
+  right: { x: 0.58, y: 0.28, width: 0.06, height: 0.025 }
+};
+
+let blinkState = {
+  left: { open: 1.0, targetOpen: 1.0, nextBlink: 2000 + Math.random() * 3000 },
+  right: { open: 1.0, targetOpen: 1.0, nextBlink: 2000 + Math.random() * 3000 }
+};
+
+function resizeEyeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  eyeCanvas.width = window.innerWidth * dpr;
+  eyeCanvas.height = window.innerHeight * dpr;
+  eyeCanvas.style.width = window.innerWidth + 'px';
+  eyeCanvas.style.height = window.innerHeight + 'px';
+}
+
+function updateBlinks(dt) {
+  for (const side in blinkState) {
+    const blink = blinkState[side];
+    blink.nextBlink -= dt * 1000;
+    
+    // Trigger blink
+    if (blink.nextBlink <= 0 && blink.open > 0.9) {
+      blink.targetOpen = 0.0;
+      blink.nextBlink = 2500 + Math.random() * 4000; // Next blink in 2.5-6.5s
+    }
+    
+    // Animate blink (fast close, slightly slower open)
+    const blinkSpeed = blink.targetOpen < blink.open ? 8.0 : 3.0;
+    blink.open += (blink.targetOpen - blink.open) * blinkSpeed * dt;
+    
+    // Reset when fully closed
+    if (blink.open < 0.05 && blink.targetOpen === 0.0) {
+      blink.targetOpen = 1.0;
+    }
+  }
+}
+
+function drawEye(ctx, x, y, w, h, openness) {
+  ctx.save();
+  ctx.translate(x, y);
+  
+  // Eye white
+  const eyeH = h * (0.3 + openness * 0.7);
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, w/2, eyeH/2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  
+  // Iris/pupil (only visible when eye is open)
+  if (openness > 0.3) {
+    const irisSize = Math.min(w, eyeH) * 0.5;
+    ctx.fillStyle = '#2a1810';
+    ctx.beginPath();
+    ctx.arc(0, 0, irisSize/2, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Pupil
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(0, 0, irisSize/4, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath();
+    ctx.arc(-irisSize/6, -irisSize/6, irisSize/8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  
+  // Eyelid (covers eye when closed)
+  if (openness < 0.95) {
+    const lidH = h * (1.0 - openness);
+    ctx.fillStyle = '#d4a574'; // Skin tone
+    ctx.fillRect(-w/2, -h/2, w, lidH);
+    ctx.fillRect(-w/2, h/2 - lidH, w, lidH);
+  }
+  
+  ctx.restore();
+}
+
+function renderBlinks() {
+  if (!imageLoaded) return;
+  
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cw = eyeCanvas.width;
+  const ch = eyeCanvas.height;
+  
+  eyeCtx.clearRect(0, 0, cw, ch);
+  
+  // Calculate image bounds
+  const imgW = ch * imgAspect;
+  const imgH = ch;
+  const offsetX = (cw - imgW) / 2;
+  const offsetY = 0;
+  
+  // Draw eyes
+  for (const side in eyePositions) {
+    const pos = eyePositions[side];
+    const x = offsetX + pos.x * imgW;
+    const y = offsetY + pos.y * imgH;
+    const w = pos.width * imgW;
+    const h = pos.height * imgH;
+    const openness = blinkState[side].open;
+    
+    drawEye(eyeCtx, x, y, w, h, openness);
+  }
+}
+
+window.addEventListener('resize', resizeEyeCanvas);
+resizeEyeCanvas();
 
 // ──── Placement UI ────
 const placeHint = document.getElementById('place-hint');
@@ -729,6 +843,7 @@ function loop(ts) {
   maybeGesture(timeMs);
   updateBoinks(timeMs);
   updateStats(timeMs);
+  updateBlinks(frameDt);
   warpMesh();
   gl.clearColor(0.03, 0.03, 0.05, 1);
   gl.clear(gl.COLOR_BUFFER_BIT);
@@ -748,6 +863,8 @@ function loop(ts) {
   gl.uniform1f(uTime, simTime);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
   gl.drawElements(gl.TRIANGLES, NT * 3, gl.UNSIGNED_SHORT, 0);
+  
+  renderBlinks();
 }
 
 requestAnimationFrame(loop);
