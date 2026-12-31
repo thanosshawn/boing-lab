@@ -262,10 +262,21 @@ function onImageLoad(img) {
   setTimeout(() => { document.getElementById('hint').style.opacity = '0'; }, 4000);
 }
 function loadImage(src) {
+  console.log('Loading image from:', src.substring(0, 50) + '...');
   const img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.onload = () => onImageLoad(img);
-  img.onerror = () => { console.warn('Image load failed:', src); };
+  img.onload = () => {
+    console.log('Image loaded successfully:', img.width, 'x', img.height);
+    try {
+      onImageLoad(img);
+    } catch(e) {
+      console.error('Image load error:', e);
+      document.getElementById('loading').textContent = 'Error: ' + e.message;
+    }
+  };
+  img.onerror = (e) => {
+    console.error('Image failed to load:', src);
+    document.getElementById('loading').textContent = 'Failed to load image';
+  };
   img.src = src;
 }
 
