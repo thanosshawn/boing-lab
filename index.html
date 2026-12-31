@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Boing Lab</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:-apple-system,sans-serif;color:#fff}
 canvas{position:absolute;top:0;left:0;width:100%;height:100%}
 #ui{position:fixed;bottom:0;left:0;right:0;padding:8px;display:flex;flex-direction:column;gap:5px;pointer-events:none;z-index:10}
@@ -487,104 +487,60 @@ let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
 let isLongPress = false;
 let longPressTimer = null;
 
-canvas.addEventListener('touchstart', e => {
+function getUV(e) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: (e.clientX - rect.left) / rect.width, y: (e.clientY - rect.top) / rect.height };
+}
+
+function handleTap(x, y) {
+  console.log('tap at', x.toFixed(2), y.toFixed(2), 'placing:', placing, 'placingEyes:', placingEyes);
+  if (placing) {
+    if (placeStep === 0) { tmpL = { x, y }; placeStep = 1; placeMsg.textContent = 'Tap right zone'; }
+    else { tmpR = { x, y }; L.restX=tmpL.x; L.restY=tmpL.y; L.posX=tmpL.x; L.posY=tmpL.y; R.restX=tmpR.x; R.restY=tmpR.y; R.posX=tmpR.x; R.posY=tmpR.y; placing=false; placeStep=0; placeHint.classList.remove('visible'); }
+    return;
+  }
+  if (placingEyes) {
+    if (eyeStep === 0) { tmpEL = { x, y }; eyeStep = 1; placeMsg.textContent = 'Tap right eye'; }
+    else { tmpER = { x, y }; eyePositions.left.x=tmpEL.x; eyePositions.left.y=tmpEL.y; eyePositions.right.x=tmpER.x; eyePositions.right.y=tmpER.y; placingEyes=false; eyeStep=0; placeHint.classList.remove('visible'); }
+    return;
+  }
+  const mag = 50 + intensity * 50;
+  if (x < 0.5) { applyImpulse('left', mag, currentJiggleType); jigglesL++; }
+  else { applyImpulse('right', mag, currentJiggleType); jigglesR++; }
+  excitement = Math.min(100, excitement + 5);
+  bounceTimes.push(performance.now());
+}
+
+// Unified pointer handlers (mouse + touch)
+let pointerDownX = 0, pointerDownY = 0, pointerMoved = false;
+
+canvas.addEventListener('pointerdown', e => {
+  console.log('pointerdown', e.pointerType);
   e.preventDefault();
-  const touch = e.touches[0];
-  touchStartX = touch.clientX;
-  touchStartY = touch.clientY;
-  touchStartTime = performance.now();
-  isLongPress = false;
-  
+  canvas.setPointerCapture(e.pointerId);
+  pointerDownX = e.clientX;
+  pointerDownY = e.clientY;
+  pointerMoved = false;
   longPressTimer = setTimeout(() => {
-    isLongPress = true;
-    if (!placing) {
-      placing = true;
-      placeStep = 0;
-      placeMsg.textContent = 'Tap left zone';
-      placeHint.classList.add('visible');
-    }
+    longPressTimer = null;
+    if (!placing) { placing = true; placeStep = 0; placeMsg.textContent = 'Tap left zone'; placeHint.classList.add('visible'); }
   }, 500);
 });
 
-canvas.addEventListener('touchmove', e => {
-  e.preventDefault();
-  const touch = e.touches[0];
-  const dx = touch.clientX - touchStartX;
-  const dy = touch.clientY - touchStartY;
-  const dist = Math.sqrt(dx * dx + dy * dy);
-  if (dist > 20 && longPressTimer) {
-    clearTimeout(longPressTimer);
-    longPressTimer = null;
-  }
+canvas.addEventListener('pointermove', e => {
+  if (pointerDownX === 0) return;
+  const dx = e.clientX - pointerDownX, dy = e.clientY - pointerDownY;
+  if (Math.sqrt(dx*dx + dy*dy) > 15) pointerMoved = true;
+  if (pointerMoved && longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
 });
 
-canvas.addEventListener('touchend', e => {
+canvas.addEventListener('pointerup', e => {
+  console.log('pointerup');
   e.preventDefault();
-  if (longPressTimer) {
-    clearTimeout(longPressTimer);
-    longPressTimer = null;
-  }
-  
-  if (isLongPress) return;
-  
-  const touch = e.changedTouches[0];
-  const rect = canvas.getBoundingClientRect();
-  const x = (touch.clientX - rect.left) / rect.width;
-  const y = (touch.clientY - rect.top) / rect.height;
-  
-  // Placement mode
-  if (placing) {
-    if (placeStep === 0) {
-      tmpL = { x, y };
-      placeStep = 1;
-      placeMsg.textContent = 'Tap right zone';
-    } else {
-      tmpR = { x, y };
-      L.restX = tmpL.x;
-      L.restY = tmpL.y;
-      L.posX = tmpL.x;
-      L.posY = tmpL.y;
-      R.restX = tmpR.x;
-      R.restY = tmpR.y;
-      R.posX = tmpR.x;
-      R.posY = tmpR.y;
-      placing = false;
-      placeStep = 0;
-      placeHint.classList.remove('visible');
-    }
-    return;
-  }
-  
-  // Eye placement mode
-  if (placingEyes) {
-    if (eyeStep === 0) {
-      tmpEL = { x, y };
-      eyeStep = 1;
-      placeMsg.textContent = 'Tap right eye';
-    } else {
-      tmpER = { x, y };
-      eyePositions.left.x = tmpEL.x;
-      eyePositions.left.y = tmpEL.y;
-      eyePositions.right.x = tmpER.x;
-      eyePositions.right.y = tmpER.y;
-      placingEyes = false;
-      eyeStep = 0;
-      placeHint.classList.remove('visible');
-    }
-    return;
-  }
-  
-  // Normal tap: jiggle
-  const mag = 50 + intensity * 50;
-  if (x < 0.5) {
-    applyImpulse('left', mag, currentJiggleType);
-    jigglesL++;
-  } else {
-    applyImpulse('right', mag, currentJiggleType);
-    jigglesR++;
-  }
-  excitement = Math.min(100, excitement + 5);
-  bounceTimes.push(performance.now());
+  if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+  if (pointerMoved) return;
+  const {x, y} = getUV(e);
+  handleTap(x, y);
 });
 
 // Button handlers
